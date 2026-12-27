@@ -36,10 +36,17 @@ function deepCloneGroup(source: THREE.Group): THREE.Group {
  * Returns a freshly cloned THREE.Group with castShadow and receiveShadow enabled on all meshes.
  */
 export async function loadGlbAsset(url: string): Promise<THREE.Group> {
-  let pending = glbCache.get(url);
+  const base = import.meta.env.BASE_URL || '/';
+  const normalizedBase = base.endsWith('/') ? base : `${base}/`;
+  const resolvedUrl =
+    url.startsWith('/') && !url.startsWith('//')
+      ? `${normalizedBase}${url.slice(1)}`
+      : url;
+
+  let pending = glbCache.get(resolvedUrl);
   if (!pending) {
     pending = loader
-      .loadAsync(url)
+      .loadAsync(resolvedUrl)
       .then((gltf) => {
         const scene = gltf.scene;
         enableMeshShadows(scene);
@@ -47,10 +54,10 @@ export async function loadGlbAsset(url: string): Promise<THREE.Group> {
         return scene;
       })
       .catch((err) => {
-        glbCache.delete(url);
+        glbCache.delete(resolvedUrl);
         throw err;
       });
-    glbCache.set(url, pending);
+    glbCache.set(resolvedUrl, pending);
   }
   const template = await pending;
   return deepCloneGroup(template);

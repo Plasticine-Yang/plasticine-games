@@ -1,4 +1,6 @@
+@import "./styles/tokens.css";
 @import "tailwindcss";
+@import "./styles/hub-yarrow.css";
 
 @layer base {
   html,
@@ -7,16 +9,24 @@
     height: 100%;
     margin: 0;
     padding: 0;
-    background-color: #090d16;
-    color: #f8fafc;
-    font-family:
-      "Inter",
-      "PingFang SC",
-      "Hiragino Sans GB",
-      "Microsoft YaHei",
-      system-ui,
-      -apple-system,
-      sans-serif;
+    background-color: var(--pd-color-bg);
+    color: var(--pd-color-ink);
+    font-family: var(--pd-font-body);
+    caret-color: var(--pd-color-accent);
+    text-underline-offset: 0.2em;
+    scrollbar-color: oklch(0.65 0.03 145) transparent;
+  }
+
+  ::selection {
+    background-color: var(--pd-color-sprout);
+    color: var(--pd-color-sprout-ink);
+  }
+
+  :focus-visible {
+    outline: 2px solid transparent;
+    box-shadow:
+      0 0 0 2px var(--pd-color-surface),
+      0 0 0 4px var(--pd-color-sprout);
   }
 }
 

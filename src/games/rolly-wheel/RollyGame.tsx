@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ChangeEvent } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import {
   Flame,
   RotateCcw,
@@ -181,10 +182,25 @@ export function RollyGame({ paused, onExit }: GameShellProps) {
 
   const hudExt = hud as ExtendedHudSnapshot;
 
+  const [searchParams] = useSearchParams();
+  const initialLaunchRef = useRef<{ level: number; wheel: WheelId | null } | null>(null);
+  if (initialLaunchRef.current === null) {
+    const rawLevel = searchParams.get('level');
+    const parsedLevel = rawLevel !== null ? Number.parseInt(rawLevel, 10) : 0;
+    const clampedLevel = Number.isFinite(parsedLevel)
+      ? Math.max(0, Math.min(LEVELS.length - 1, parsedLevel))
+      : 0;
+    const rawWheel = searchParams.get('wheel');
+    const validWheel =
+      rawWheel && rawWheel in WHEEL_SPECS ? (rawWheel as WheelId) : null;
+    initialLaunchRef.current = { level: clampedLevel, wheel: validWheel };
+  }
+
   useEffect(() => {
     const el = containerRef.current;
     if (!el) return;
 
+    const launch = initialLaunchRef.current ?? { level: 0, wheel: null };
     let cancelled = false;
     const engine = new RollyEngine(el, {
       onHudUpdate: (snap) => {
@@ -199,9 +215,13 @@ export function RollyGame({ paused, onExit }: GameShellProps) {
     });
     engineRef.current = engine;
 
-    void engine.init(0).then(() => {
+    void engine.init(launch.level).then(() => {
       if (cancelled) {
         engine.dispose();
+        return;
+      }
+      if (launch.wheel && launch.wheel !== LEVELS[launch.level]?.wheelId) {
+        engine.setWheel(launch.wheel);
       }
     });
 
