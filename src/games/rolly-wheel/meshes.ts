@@ -1,15 +1,41 @@
 import * as THREE from 'three';
+import { MeshBasicNodeMaterial } from 'three/webgpu';
+import {
+  cameraPosition,
+  clamp,
+  color,
+  dot,
+  float,
+  floor,
+  Fn,
+  fract,
+  length,
+  max,
+  mix,
+  normalize,
+  positionLocal,
+  positionWorld,
+  pow,
+  sin,
+  smoothstep,
+  uniform,
+  uv,
+  vec2,
+  vec3,
+} from 'three/tsl';
 import type { LevelDef, PropDef, WheelSpec } from './types';
+import { buildKitchenEnvironment } from './kitchenScene';
+export { buildRollyMouseMesh, type RollyMouseRig } from './mouseMesh';
 
-function makeCanvas(width: number, height: number): [HTMLCanvasElement, CanvasRenderingContext2D] {
+export function makeCanvas(width: number, height: number): [HTMLCanvasElement, CanvasRenderingContext2D] {
   const canvas = document.createElement('canvas');
   canvas.width = width;
   canvas.height = height;
-  const ctx = canvas.getContext('2d')!;
+  const ctx = canvas.getContext('2d', { willReadFrequently: true })!;
   return [canvas, ctx];
 }
 
-function finalizeTexture(
+export function finalizeTexture(
   canvas: HTMLCanvasElement,
   isColor: boolean,
   repeatX = 1,
@@ -27,7 +53,7 @@ function finalizeTexture(
 /**
  * Converts a grayscale height canvas into a true tangent-space RGB normal map via Sobel filtering.
  */
-function heightCanvasToNormalTexture(
+export function heightCanvasToNormalTexture(
   heightCanvas: HTMLCanvasElement,
   strength: number,
   repeatX = 1,
@@ -35,7 +61,7 @@ function heightCanvasToNormalTexture(
 ): THREE.CanvasTexture {
   const w = heightCanvas.width;
   const h = heightCanvas.height;
-  const srcCtx = heightCanvas.getContext('2d')!;
+  const srcCtx = heightCanvas.getContext('2d', { willReadFrequently: true })!;
   const srcData = srcCtx.getImageData(0, 0, w, h).data;
 
   const [nCanvas, nCtx] = makeCanvas(w, h);
@@ -106,7 +132,7 @@ function drawMouseLogo(
   }
 }
 
-function mulberry32(seed: number): () => number {
+export function mulberry32(seed: number): () => number {
   let a = seed >>> 0;
   return () => {
     a |= 0;
@@ -127,7 +153,7 @@ interface OakPBRSet {
   roughnessMap: THREE.CanvasTexture;
 }
 
-function createOakPlankPBR(repeatX: number, repeatZ: number): OakPBRSet {
+export function createOakPlankPBR(repeatX: number, repeatZ: number): OakPBRSet {
   const S = 512;
   const [cCanvas, c] = makeCanvas(S, S);
   const [hCanvas, h] = makeCanvas(S, S);
@@ -499,7 +525,7 @@ function createWallRideTexture(): THREE.CanvasTexture {
   return finalizeTexture(canvas, true, 2, 1);
 }
 
-function createBoostTexture(): THREE.CanvasTexture {
+export function createBoostTexture(): THREE.CanvasTexture {
   const [canvas, ctx] = makeCanvas(256, 256);
   ctx.fillStyle = '#a47446';
   ctx.fillRect(0, 0, 256, 256);
@@ -725,286 +751,166 @@ export function buildWheelMesh(spec: WheelSpec): THREE.Group {
 }
 
 // ============================================================================
-// 4. VELVETY PLUSH CREAM-WHITE CHIBI ROLLY MOUSE
+// 4. VELVETY PLUSH CREAM-WHITE CHIBI ROLLY MOUSE (moved to ./mouseMesh.ts)
 // ============================================================================
 
-export interface RollyMouseRig {
-  root: THREE.Group;
-  bodyGroup: THREE.Group;
-  leftFoot: THREE.Mesh;
-  rightFoot: THREE.Mesh;
-  leftArm: THREE.Group;
-  rightArm: THREE.Group;
-  scarfTails: THREE.Group;
-  leftEar: THREE.Group;
-  rightEar: THREE.Group;
-  tail: THREE.Group;
-  chefHat: THREE.Group;
-}
-
-export function buildRollyMouseMesh(showChefHat: boolean): RollyMouseRig {
-  const root = new THREE.Group();
-  const bodyGroup = new THREE.Group();
-  root.add(bodyGroup);
-
-  // Soft velvet plush sheen matching Blender/Pixar vinyl-plush look!
-  const creamFur = new THREE.MeshPhysicalMaterial({
-    color: '#ece3d8',
-    roughness: 0.84,
-    metalness: 0.0,
-    sheen: 0.85,
-    sheenRoughness: 0.65,
-    sheenColor: new THREE.Color('#fff5e6'),
-  });
-  const peachPink = new THREE.MeshPhysicalMaterial({
-    color: '#eba098',
-    roughness: 0.5,
-    sheen: 0.35,
-    sheenColor: new THREE.Color('#ffd8d2'),
-  });
-  const nosePink = new THREE.MeshPhysicalMaterial({
-    color: '#e57b83',
-    roughness: 0.25,
-    clearcoat: 0.35,
-  });
-  const scarfRed = new THREE.MeshPhysicalMaterial({
-    color: '#d92b2b',
-    roughness: 0.9,
-    sheen: 0.55,
-    sheenColor: new THREE.Color('#ff8a8a'),
-  });
-  const scarfStripe = new THREE.MeshStandardMaterial({
-    color: '#f7f3ee',
-    roughness: 0.86,
-  });
-  const eyeDark = new THREE.MeshStandardMaterial({
-    color: '#181412',
-    roughness: 0.08,
-    metalness: 0.05,
-  });
-  const catchlight = new THREE.MeshBasicMaterial({ color: '#ffffff' });
-
-  const torso = new THREE.Mesh(new THREE.SphereGeometry(0.285, 24, 20), creamFur);
-  torso.scale.set(0.96, 1.04, 0.94);
-  torso.position.set(0, 0.31, 0);
-  torso.castShadow = true;
-  torso.receiveShadow = true;
-  bodyGroup.add(torso);
-
-  const head = new THREE.Mesh(new THREE.SphereGeometry(0.305, 26, 22), creamFur);
-  head.position.set(0, 0.72, -0.05);
-  head.scale.set(1.04, 0.96, 0.98);
-  head.castShadow = true;
-  head.receiveShadow = true;
-  bodyGroup.add(head);
-
-  const snout = new THREE.Mesh(new THREE.SphereGeometry(0.12, 16, 12), creamFur);
-  snout.scale.set(1.05, 0.78, 1.25);
-  snout.position.set(0, 0.65, -0.34);
-  bodyGroup.add(snout);
-
-  const nose = new THREE.Mesh(new THREE.SphereGeometry(0.048, 12, 12), nosePink);
-  nose.scale.set(1.15, 0.88, 0.9);
-  nose.position.set(0, 0.67, -0.47);
-  bodyGroup.add(nose);
-
-  for (const sx of [-1, 1]) {
-    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.052, 12, 12), eyeDark);
-    eye.position.set(sx * 0.12, 0.74, -0.32);
-    const glint = new THREE.Mesh(new THREE.SphereGeometry(0.017, 8, 8), catchlight);
-    glint.position.set(sx * 0.105, 0.76, -0.365);
-    bodyGroup.add(eye, glint);
-  }
-
-  const makeEar = (sx: number): THREE.Group => {
-    const g = new THREE.Group();
-    g.position.set(sx * 0.25, 0.98, -0.02);
-    g.rotation.z = -sx * 0.22;
-    g.rotation.y = sx * 0.18;
-
-    const outer = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.19, 0.068, 26), creamFur);
-    outer.rotation.x = Math.PI / 2;
-    outer.castShadow = true;
-    outer.receiveShadow = true;
-
-    const inner = new THREE.Mesh(new THREE.CylinderGeometry(0.135, 0.135, 0.072, 24), peachPink);
-    inner.rotation.x = Math.PI / 2;
-    inner.position.z = -0.008;
-    g.add(outer, inner);
-    return g;
-  };
-  const leftEar = makeEar(-1);
-  const rightEar = makeEar(1);
-  bodyGroup.add(leftEar, rightEar);
-
-  // Thicker cozy knitted red scarf + back knot + white-striped tails
-  const collar = new THREE.Mesh(new THREE.TorusGeometry(0.215, 0.068, 14, 28), scarfRed);
-  collar.rotation.x = Math.PI / 2;
-  collar.position.set(0, 0.52, -0.02);
-  collar.castShadow = true;
-  collar.receiveShadow = true;
-  bodyGroup.add(collar);
-
-  const knot = new THREE.Mesh(new THREE.SphereGeometry(0.068, 12, 10), scarfRed);
-  knot.scale.set(1.25, 0.95, 0.85);
-  knot.position.set(0, 0.5, 0.195);
-  knot.castShadow = true;
-  bodyGroup.add(knot);
-
-  const scarfTails = new THREE.Group();
-  scarfTails.position.set(0, 0.5, 0.2);
-
-  const tailAMesh = new THREE.Mesh(new THREE.BoxGeometry(0.115, 0.28, 0.048), scarfRed);
-  tailAMesh.position.set(-0.07, -0.11, 0.035);
-  tailAMesh.rotation.z = -0.22;
-  tailAMesh.rotation.x = 0.28;
-  tailAMesh.castShadow = true;
-  const stripeA = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.042, 0.052), scarfStripe);
-  stripeA.position.set(-0.092, -0.19, 0.06);
-  stripeA.rotation.z = -0.22;
-  stripeA.rotation.x = 0.28;
-
-  const tailBMesh = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.22, 0.044), scarfRed);
-  tailBMesh.position.set(0.06, -0.08, 0.05);
-  tailBMesh.rotation.z = 0.28;
-  tailBMesh.rotation.x = 0.36;
-  tailBMesh.castShadow = true;
-  const stripeB = new THREE.Mesh(new THREE.BoxGeometry(0.104, 0.038, 0.048), scarfStripe);
-  stripeB.position.set(0.082, -0.145, 0.076);
-  stripeB.rotation.z = 0.28;
-  stripeB.rotation.x = 0.36;
-
-  scarfTails.add(tailAMesh, stripeA, tailBMesh, stripeB);
-  bodyGroup.add(scarfTails);
-
-  // Relaxed downward-angled balancing arms (natural chibi pose, not stiff T-pose!)
-  const makeArm = (sx: number): THREE.Group => {
-    const g = new THREE.Group();
-    g.position.set(sx * 0.22, 0.39, -0.02);
-    const sleeve = new THREE.Mesh(new THREE.CapsuleGeometry(0.052, 0.16, 6, 12), creamFur);
-    sleeve.rotation.z = sx * 0.72;
-    sleeve.position.set(sx * 0.085, -0.085, 0);
-    sleeve.castShadow = true;
-    const hand = new THREE.Mesh(new THREE.SphereGeometry(0.05, 10, 10), peachPink);
-    hand.position.set(sx * 0.155, -0.16, -0.01);
-    g.add(sleeve, hand);
-    return g;
-  };
-  const leftArm = makeArm(-1);
-  const rightArm = makeArm(1);
-  bodyGroup.add(leftArm, rightArm);
-
-  const footGeo = new THREE.SphereGeometry(0.075, 12, 10);
-  footGeo.scale(0.85, 0.55, 1.45);
-  const leftFoot = new THREE.Mesh(footGeo, peachPink);
-  leftFoot.position.set(-0.12, 0.04, 0);
-  leftFoot.castShadow = true;
-  const rightFoot = new THREE.Mesh(footGeo, peachPink);
-  rightFoot.position.set(0.12, 0.04, 0);
-  rightFoot.castShadow = true;
-  bodyGroup.add(leftFoot, rightFoot);
-
-  // Slim smooth curved pink mouse tail
-  const tail = new THREE.Group();
-  tail.position.set(0, 0.2, 0.24);
-  const curve = new THREE.CatmullRomCurve3([
-    new THREE.Vector3(0, 0, 0),
-    new THREE.Vector3(0.04, 0.01, 0.22),
-    new THREE.Vector3(0.16, 0.1, 0.42),
-    new THREE.Vector3(0.24, 0.21, 0.58),
-  ]);
-  const tailMesh = new THREE.Mesh(new THREE.TubeGeometry(curve, 20, 0.021, 8, false), peachPink);
-  tailMesh.castShadow = true;
-  tail.add(tailMesh);
-  bodyGroup.add(tail);
-
-  const chefHat = new THREE.Group();
-  chefHat.position.set(0, 1.0, -0.05);
-  const hatMat = new THREE.MeshPhysicalMaterial({ color: '#f8f5f0', roughness: 0.72, sheen: 0.5 });
-  const band = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.15, 0.14, 16), hatMat);
-  band.position.y = 0.05;
-  const p1 = new THREE.Mesh(new THREE.SphereGeometry(0.12, 12, 12), hatMat);
-  p1.position.set(-0.08, 0.19, 0);
-  const p2 = new THREE.Mesh(new THREE.SphereGeometry(0.14, 12, 12), hatMat);
-  p2.position.set(0, 0.24, 0);
-  const p3 = new THREE.Mesh(new THREE.SphereGeometry(0.12, 12, 12), hatMat);
-  p3.position.set(0.08, 0.19, 0);
-  chefHat.add(band, p1, p2, p3);
-  chefHat.rotation.z = -0.1;
-  chefHat.visible = showChefHat;
-  bodyGroup.add(chefHat);
-
-  return {
-    root,
-    bodyGroup,
-    leftFoot,
-    rightFoot,
-    leftArm,
-    rightArm,
-    scarfTails,
-    leftEar,
-    rightEar,
-    tail,
-    chefHat,
-  };
-}
-
 // ============================================================================
-// 5. SKY DOME, GOLDEN-HOUR IBL ENV SCENE, VOLUMETRIC FBM CLOUDS & CONTACT SHADOW
+// 5. SKY DOME (TSL), GOLDEN-HOUR / KITCHEN IBL ENV SCENE, VOLUMETRIC FBM CLOUDS (TSL)
 // ============================================================================
+
+const tslHash2 = Fn(([p]: [ReturnType<typeof vec2>]) => {
+  return fract(sin(dot(p, vec2(127.1, 311.7))).mul(43758.5453123));
+});
+
+const tslNoise2 = Fn(([p]: [ReturnType<typeof vec2>]) => {
+  const i = floor(p);
+  const f = fract(p);
+  const u = f.mul(f).mul(float(3.0).sub(f.mul(2.0)));
+  const a = tslHash2(i);
+  const b = tslHash2(i.add(vec2(1.0, 0.0)));
+  const c = tslHash2(i.add(vec2(0.0, 1.0)));
+  const d = tslHash2(i.add(vec2(1.0, 1.0)));
+  return mix(mix(a, b, u.x), mix(c, d, u.x), u.y);
+});
+
+const tslFbm4 = Fn(([pIn]: [ReturnType<typeof vec2>]) => {
+  const p0 = pIn;
+  const p1 = p0.mul(2.05).add(vec2(13.7, 29.3));
+  const p2 = p1.mul(2.05).add(vec2(13.7, 29.3));
+  const p3 = p2.mul(2.05).add(vec2(13.7, 29.3));
+  return tslNoise2(p0)
+    .mul(0.5)
+    .add(tslNoise2(p1).mul(0.25))
+    .add(tslNoise2(p2).mul(0.125))
+    .add(tslNoise2(p3).mul(0.0625));
+});
 
 function buildSkyDome(topHex: string, horizonHex: string, hdrSunBoost = 1.0): THREE.Mesh {
   const geo = new THREE.SphereGeometry(240, 32, 20);
-  const mat = new THREE.ShaderMaterial({
+  const mat = new MeshBasicNodeMaterial({
     side: THREE.BackSide,
     depthWrite: false,
     fog: false,
-    uniforms: {
-      uTopColor: { value: new THREE.Color(topHex) },
-      uHorizonColor: { value: new THREE.Color(horizonHex) },
-      uBottomColor: { value: new THREE.Color('#c8d2e2') },
-      uSunDir: { value: new THREE.Vector3(0.76, 0.45, 0.38).normalize() },
-      uSunBoost: { value: hdrSunBoost },
-    },
-    vertexShader: `
-      varying vec3 vWorldDir;
-      void main() {
-        vec4 wp = modelMatrix * vec4(position, 1.0);
-        vWorldDir = normalize(position);
-        gl_Position = projectionMatrix * viewMatrix * wp;
-      }
-    `,
-    fragmentShader: `
-      uniform vec3 uTopColor;
-      uniform vec3 uHorizonColor;
-      uniform vec3 uBottomColor;
-      uniform vec3 uSunDir;
-      uniform float uSunBoost;
-      varying vec3 vWorldDir;
-      void main() {
-        vec3 d = normalize(vWorldDir);
-        float h = d.y;
-        vec3 col = h >= 0.0
-          ? mix(uHorizonColor, uTopColor, pow(clamp(h * 2.4, 0.0, 1.0), 0.56))
-          : mix(uHorizonColor, uBottomColor, clamp(-h * 2.8, 0.0, 1.0));
-        float sunAmt = max(dot(d, uSunDir), 0.0);
-        col += vec3(1.0, 0.86, 0.62) * pow(sunAmt, 9.0) * 0.28 * uSunBoost;
-        col += vec3(1.0, 0.94, 0.82) * pow(sunAmt, 110.0) * 0.85 * uSunBoost;
-        gl_FragColor = vec4(col, 1.0);
-      }
-    `,
   });
+
+  const topRich = new THREE.Color(topHex).lerp(new THREE.Color('#2864be'), 0.42);
+  const horizonRich = new THREE.Color(horizonHex).lerp(new THREE.Color('#c9daf0'), 0.18);
+  const uTopColor = color(topRich);
+  const uHorizonColor = color(horizonRich);
+  const uBottomColor = color(new THREE.Color('#8ea8cc'));
+  const sunDirVec = new THREE.Vector3(0.76, 0.45, 0.38).normalize();
+  const uSunDir = vec3(sunDirVec.x, sunDirVec.y, sunDirVec.z);
+  const uSunBoost = float(hdrSunBoost);
+
+  const d = normalize(positionLocal);
+  const h = d.y;
+  const upT = pow(max(clamp(h.mul(2.1), float(0.0), float(1.0)), float(0.0001)), float(0.52));
+  const downT = clamp(h.negate().mul(2.8), float(0.0), float(1.0));
+  const skyCol = mix(uHorizonColor, uTopColor, upT);
+  const groundCol = mix(uHorizonColor, uBottomColor, downT);
+  const baseCol = mix(groundCol, skyCol, smoothstep(float(-0.02), float(0.02), h));
+
+  const sunAmt = max(dot(d, uSunDir), float(0.0));
+  const sunSafe = max(sunAmt, float(0.0001));
+  const sunGlow = vec3(1.0, 0.88, 0.66).mul(pow(sunSafe, float(10.0)).mul(0.24).mul(uSunBoost));
+  const sunCore = vec3(1.0, 0.95, 0.84).mul(pow(sunSafe, float(120.0)).mul(0.85).mul(uSunBoost));
+
+  mat.colorNode = baseCol.add(sunGlow).add(sunCore);
+
   const mesh = new THREE.Mesh(geo, mat);
   mesh.userData.noAO = true;
   return mesh;
 }
 
 /**
- * Lightweight golden-hour sky + warm cedar ground bounce scene baked via PMREMGenerator
- * so every surface gets natural sky-blue shadow fill and warm golden specular highlights.
+ * Lightweight golden-hour sky or warm indoor kitchen HDR environment scene baked via
+ * PMREMGenerator so porcelain, copper, water, and wax cheese get rich specular reflections.
+ * Uses only WebGPU-native MeshBasicMaterial (or TSL sky dome) — zero raw GLSL ShaderMaterial.
  */
 export function createSkyEnvironmentScene(level: LevelDef): THREE.Scene {
   const envScene = new THREE.Scene();
+
+  if (level.theme === 'indoor_kitchen') {
+    const ks = level.kitchenStyle;
+    const wallTopCol = ks ? new THREE.Color(ks.wallTop) : new THREE.Color('#6a523e');
+    const wallMidCol = ks ? new THREE.Color(ks.wallMid) : new THREE.Color('#6b482e');
+    const hemiSkyCol = ks ? new THREE.Color(ks.hemiSky) : new THREE.Color('#fff0d2');
+    const hemiGroundCol = ks ? new THREE.Color(ks.hemiGround) : new THREE.Color('#24170e');
+    const liquidDeepCol = ks ? new THREE.Color(ks.liquidDeep) : new THREE.Color('#281c0f');
+    const liquidBrightCol = ks ? new THREE.Color(ks.liquidBright) : new THREE.Color('#e8c474');
+    const lanternCol = ks ? new THREE.Color(ks.lanternColor) : new THREE.Color('#ffaa55');
+
+    // Vaulted ceiling hemisphere driven by level wallTop
+    const ceilingCol = wallTopCol.clone().multiplyScalar(0.65);
+    const ceiling = new THREE.Mesh(
+      new THREE.SphereGeometry(90, 20, 12, 0, Math.PI * 2, 0, Math.PI / 2),
+      new THREE.MeshBasicMaterial({ color: ceilingCol, side: THREE.BackSide })
+    );
+    envScene.add(ceiling);
+
+    // Bounce floor hemisphere blending hemiGround with liquid deep tone
+    const floorCol = hemiGroundCol.clone().lerp(liquidDeepCol, 0.48);
+    const floor = new THREE.Mesh(
+      new THREE.SphereGeometry(90, 20, 12, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2),
+      new THREE.MeshBasicMaterial({ color: floorCol, side: THREE.BackSide })
+    );
+    envScene.add(floor);
+
+    // Mid-wall reflection cylinder driven by level wallMid
+    const midWall = new THREE.Mesh(
+      new THREE.CylinderGeometry(82, 82, 48, 24, 1, true),
+      new THREE.MeshBasicMaterial({ color: wallMidCol, side: THREE.BackSide })
+    );
+    midWall.position.y = 4;
+    envScene.add(midWall);
+
+    // Bright key window skylight panel tinted by hemiSky & subtle liquid highlight
+    const keyWinCol = hemiSkyCol.clone().lerp(liquidBrightCol, 0.22).multiplyScalar(3.1);
+    const windowPanel = new THREE.Mesh(
+      new THREE.PlaneGeometry(36, 24),
+      new THREE.MeshBasicMaterial({ color: keyWinCol, side: THREE.DoubleSide })
+    );
+    windowPanel.position.set(30, 24, -22);
+    windowPanel.lookAt(0, 0, 0);
+    envScene.add(windowPanel);
+
+    // Secondary soft opposite fill panel
+    const fillWinCol = hemiSkyCol.clone().lerp(wallMidCol, 0.32).multiplyScalar(1.45);
+    const sideFill = new THREE.Mesh(
+      new THREE.PlaneGeometry(26, 18),
+      new THREE.MeshBasicMaterial({ color: fillWinCol, side: THREE.DoubleSide })
+    );
+    sideFill.position.set(-36, 15, -18);
+    sideFill.lookAt(0, 0, 0);
+    envScene.add(sideFill);
+
+    // Overhead skylight strip for elongated corridor kitchens (highlights brass, marble, caramel, wine!)
+    if (ks?.hallLayout === 'corridor') {
+      const stripCol = hemiSkyCol.clone().multiplyScalar(2.4);
+      const strip = new THREE.Mesh(
+        new THREE.PlaneGeometry(16, 48),
+        new THREE.MeshBasicMaterial({ color: stripCol, side: THREE.DoubleSide })
+      );
+      strip.position.set(8, 30, -10);
+      strip.rotation.x = Math.PI / 2;
+      envScene.add(strip);
+    }
+
+    // Warm lantern reflection orbs around perimeter tinted by level lanternColor
+    const orbCol = lanternCol.clone().multiplyScalar(2.5);
+    const lanternMat = new THREE.MeshBasicMaterial({ color: orbCol });
+    const lanternGeo = new THREE.SphereGeometry(3.4, 10, 8);
+    const orbCount = ks?.hallLayout === 'corridor' ? 8 : 6;
+    for (let i = 0; i < orbCount; i++) {
+      const a = (i / orbCount) * Math.PI * 2 + 0.3;
+      const orb = new THREE.Mesh(lanternGeo, lanternMat);
+      orb.position.set(Math.cos(a) * 56, 6 + (i % 2) * 7, Math.sin(a) * 56);
+      envScene.add(orb);
+    }
+
+    return envScene;
+  }
+
   envScene.add(buildSkyDome(level.skyTopColor, level.skyHorizonColor, 3.2));
 
   // Warm cedar ground bounce hemisphere underneath
@@ -1046,86 +952,50 @@ export function buildContactShadowMesh(): THREE.Mesh {
 function buildVolumetricCloudSea(
   level: LevelDef
 ): { mesh: THREE.Mesh; uniforms: { uTime: { value: number } } } {
-  const uniforms = {
-    uTime: { value: 0 },
-    uCloudLit: { value: new THREE.Color('#fbf9f5') },
-    uCloudShadow: { value: new THREE.Color('#9fb0c9').lerp(new THREE.Color(level.fogColor), 0.2) },
-    uHorizon: { value: new THREE.Color(level.skyHorizonColor) },
-    uSunColor: { value: new THREE.Color(level.sunColor) },
-  };
+  const uTime = uniform(0);
+  const uCloudLit = color(new THREE.Color('#fffdf8'));
+  const uCloudShadow = color(
+    new THREE.Color('#708bb5').lerp(new THREE.Color(level.fogColor), 0.14)
+  );
+  const uHorizon = color(new THREE.Color(level.skyHorizonColor).lerp(new THREE.Color('#c5d8f0'), 0.25));
+  const uSunColor = color(new THREE.Color(level.sunColor));
 
-  const mat = new THREE.ShaderMaterial({
-    uniforms,
+  const mat = new MeshBasicNodeMaterial({
     transparent: false,
     depthWrite: true,
-    vertexShader: `
-      varying vec2 vUv;
-      varying float vDist;
-      void main() {
-        vUv = uv;
-        vec4 wp = modelMatrix * vec4(position, 1.0);
-        vDist = length(wp.xz - cameraPosition.xz);
-        gl_Position = projectionMatrix * viewMatrix * wp;
-      }
-    `,
-    fragmentShader: `
-      uniform float uTime;
-      uniform vec3 uCloudLit;
-      uniform vec3 uCloudShadow;
-      uniform vec3 uHorizon;
-      uniform vec3 uSunColor;
-      varying vec2 vUv;
-      varying float vDist;
-
-      float hash(vec2 p) {
-        return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
-      }
-      float noise(vec2 p) {
-        vec2 i = floor(p);
-        vec2 f = fract(p);
-        vec2 u = f * f * (3.0 - 2.0 * f);
-        return mix(
-          mix(hash(i + vec2(0.0, 0.0)), hash(i + vec2(1.0, 0.0)), u.x),
-          mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), u.x),
-          u.y
-        );
-      }
-      float fbm(vec2 p) {
-        float v = 0.0;
-        float a = 0.5;
-        for (int i = 0; i < 5; i++) {
-          v += a * noise(p);
-          p = p * 2.05 + vec2(13.7, 29.3);
-          a *= 0.5;
-        }
-        return v;
-      }
-      void main() {
-        vec2 p = vUv * 20.0 + vec2(uTime * 0.06, uTime * 0.025);
-        float base = fbm(p * 0.58);
-        float detail = fbm(p * 1.45 + vec2(4.2, -7.1));
-        float d = base * 0.72 + detail * 0.28;
-        float dSun = fbm((p + normalize(vec2(0.8, 0.42)) * 0.55) * 0.58) * 0.72
-                   + fbm((p + normalize(vec2(0.8, 0.42)) * 0.55) * 1.45 + vec2(4.2, -7.1)) * 0.28;
-        float lit = clamp((d - dSun) * 3.8 + 0.52, 0.0, 1.0);
-        float puff = smoothstep(0.24, 0.78, d);
-        vec3 col = mix(uCloudShadow, uCloudLit, lit * 0.65 + puff * 0.35);
-        col += uSunColor * pow(max(lit * puff, 0.0), 2.2) * 0.12;
-        float fogT = smoothstep(75.0, 215.0, vDist);
-        col = mix(col, uHorizon, fogT);
-        gl_FragColor = vec4(col, 1.0);
-      }
-    `,
+    fog: false,
   });
+
+  const p = uv().mul(20.0).add(vec2(uTime.mul(0.06), uTime.mul(0.025)));
+  const sunOff = new THREE.Vector2(0.8, 0.42).normalize().multiplyScalar(0.55);
+  const pSun = p.add(vec2(sunOff.x, sunOff.y));
+
+  const base = tslFbm4(p.mul(0.58));
+  const detail = tslFbm4(p.mul(1.45).add(vec2(4.2, -7.1)));
+  const d = base.mul(0.72).add(detail.mul(0.28));
+
+  const dSun = tslFbm4(pSun.mul(0.58))
+    .mul(0.72)
+    .add(tslFbm4(pSun.mul(1.45).add(vec2(4.2, -7.1))).mul(0.28));
+
+  const lit = clamp(d.sub(dSun).mul(5.2).add(0.48), float(0.0), float(1.0));
+  const puff = smoothstep(float(0.32), float(0.72), d);
+
+  const cloudBase = mix(uCloudShadow, uCloudLit, lit.mul(0.62).add(puff.mul(0.38)));
+  const sunHighlight = uSunColor.mul(pow(max(lit.mul(puff), float(0.0001)), float(2.0)).mul(0.16));
+  const dist = length(positionWorld.xz.sub(cameraPosition.xz));
+  const fogT = smoothstep(float(95.0), float(225.0), dist);
+
+  mat.colorNode = mix(cloudBase.add(sunHighlight), uHorizon, fogT);
 
   const mesh = new THREE.Mesh(new THREE.PlaneGeometry(480, 480), mat);
   mesh.rotation.x = -Math.PI / 2;
   mesh.position.set(0, level.cloudY, -65);
   mesh.userData.noAO = true;
-  return { mesh, uniforms };
+  return { mesh, uniforms: { uTime } };
 }
 
-function buildProp(prop: PropDef, flamesOut: THREE.Mesh[]): THREE.Group {
+export function buildProp(prop: PropDef, flamesOut: THREE.Mesh[]): THREE.Group {
   const g = new THREE.Group();
   g.position.set(...prop.pos);
   if (prop.rotY) g.rotation.y = prop.rotY;
@@ -1208,7 +1078,7 @@ function buildProp(prop: PropDef, flamesOut: THREE.Mesh[]): THREE.Group {
   return g;
 }
 
-function buildCheeseWedge(): THREE.Group {
+export function buildCheeseWedge(): THREE.Group {
   const g = new THREE.Group();
   const shape = new THREE.Shape();
   shape.moveTo(0, 0);
@@ -1245,7 +1115,7 @@ function buildCheeseWedge(): THREE.Group {
   return g;
 }
 
-function buildGantryArch(pos: [number, number, number]): { group: THREE.Group; halo: THREE.Mesh } {
+export function buildGantryArch(pos: [number, number, number]): { group: THREE.Group; halo: THREE.Mesh } {
   const g = new THREE.Group();
   g.position.set(pos[0], pos[1] - 0.8, pos[2]);
 
@@ -1320,9 +1190,14 @@ export interface BuiltEnvironment {
   cloudUniforms: { uTime: { value: number } };
   torchFlames: THREE.Mesh[];
   collectibleMeshes: THREE.Group[];
+  update?: (dt: number, elapsedSec: number, simTime?: number) => void;
 }
 
 export function buildEnvironmentGroup(level: LevelDef): BuiltEnvironment {
+  if (level.theme === 'indoor_kitchen') {
+    return buildKitchenEnvironment(level);
+  }
+
   const group = new THREE.Group();
 
   // 1. Pastel golden-hour sky dome

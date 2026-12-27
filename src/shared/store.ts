@@ -55,7 +55,7 @@ export const useGamesStore = create<GamesStoreState>()(
         set({ rollyRecords: createInitialRollyRecords(), rollyTotalFalls: 0 }),
     }),
     {
-      name: 'plasticine-games-v1',
+      name: 'plasticine-games-v2',
     }
   )
 );

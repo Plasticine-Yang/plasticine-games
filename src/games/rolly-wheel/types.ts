@@ -24,7 +24,36 @@ export interface WheelSpec {
   crumbColor: string;
 }
 
-export type PlatformKind = 'wood' | 'wall_ride' | 'ramp' | 'boost' | 'hazard';
+export type PlatformKind = 'wood' | 'wall_ride' | 'ramp' | 'boost' | 'hazard' | 'porcelain' | 'paddle';
+
+export type PlatformMotion =
+  | { kind: 'slide'; axis: [number, number, number]; amplitude: number; speed: number; phase?: number }
+  | { kind: 'orbit'; center: [number, number, number]; radius: number; speed: number; phase?: number; faceCenter?: boolean }
+  | { kind: 'bob'; amplitude: number; speed: number; phase?: number };
+
+export interface KitchenPalette {
+  liquidDeep: string;
+  liquidMid: string;
+  liquidBright: string;
+  liquidFoam: string;
+  liquidSplashColor: string;
+  wallTop: string;
+  wallMid: string;
+  wallBottom: string;
+  hemiSky: string;
+  hemiGround: string;
+  hemiIntensity: number;
+  lanternColor: string;
+  hasPorcelainBasin?: boolean;
+  basinCenter?: [number, number, number];
+  basinOuterRadius?: number;
+  basinInnerRadius?: number;
+  hallLayout: 'circular' | 'corridor';
+  hallZRange?: [number, number];
+  hallHalfWidth?: number;
+  waterCenter?: [number, number, number];
+  waterSize?: [number, number];
+}
 
 export interface PlatformDef {
   pos: [number, number, number];
@@ -33,6 +62,7 @@ export interface PlatformDef {
   kind: PlatformKind;
   /** For wall_ride panels: normal X sign (+1 faces +X, -1 faces -X) */
   wallNormalSign?: number;
+  motion?: PlatformMotion;
 }
 
 export interface PropDef {
@@ -54,6 +84,10 @@ export interface LevelDef {
   title: string;
   subtitle: string;
   loreQuote: string;
+  theme?: 'sky_planks' | 'indoor_kitchen';
+  difficulty?: 1 | 2 | 3 | 4 | 5;
+  difficultyLabel?: string;
+  kitchenStyle?: KitchenPalette;
   wheelId: WheelId;
   skyTopColor: string;
   skyHorizonColor: string;
@@ -64,6 +98,7 @@ export interface LevelDef {
   sunColor: string;
   sunIntensity: number;
   cloudY: number;
+  waterY?: number;
   killY: number;
   spawnPos: [number, number, number];
   spawnYaw: number;
@@ -101,7 +136,7 @@ export const TUNING_PRESETS: Record<
   { label: string; desc: string; tuning: PhysicsTuning }
 > = {
   original: {
-    label: '原版手感',
+    label: '经典手感',
     desc: '经典倾角平衡与反打救车',
     tuning: { ...DEFAULT_TUNING },
   },
@@ -120,7 +155,7 @@ export const TUNING_PRESETS: Record<
     },
   },
   chaos: {
-    label: 'xQc 混沌',
+    label: '极速混沌',
     desc: '低重力狂飙，牛顿已下线',
     tuning: {
       driveScale: 1.6,
@@ -166,10 +201,22 @@ export interface HudSnapshot {
   wipeoutMessage: string;
   progressPct: number;
   cameraMode: CameraMode;
+  chargeRingX?: number;
+  chargeRingY?: number;
+  chargeRingVisible?: boolean;
+  rendererBackend?: 'WebGPU' | 'WebGL2';
+  leftFootActive?: boolean;
+  rightFootActive?: boolean;
+  customMouseName?: string | null;
+  customWheelName?: string | null;
+  levelTheme?: 'sky_planks' | 'indoor_kitchen';
+  wheelSwitchNonce?: number;
 }
 
 export interface ControlInput {
   forward: number; // -1..1
   steer: number; // -1 (left) .. 1 (right)
   jumpHeld: boolean;
+  leftFoot: boolean;
+  rightFoot: boolean;
 }

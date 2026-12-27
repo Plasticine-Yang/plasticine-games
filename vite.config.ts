@@ -4,11 +4,17 @@ import tailwindcss from '@tailwindcss/vite';
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
+  optimizeDeps: {
+    esbuildOptions: {
+      target: 'esnext',
+    },
+  },
   build: {
+    target: 'esnext',
     rollupOptions: {
       output: {
         manualChunks: {
-          'three-vendor': ['three'],
+          'three-vendor': ['three', 'three/webgpu', 'three/tsl'],
           'rapier-vendor': ['@dimforge/rapier3d-compat'],
         },
       },

@@ -83,7 +83,7 @@ export function HubPage() {
           <div>
             <div className="inline-flex items-center gap-1.5 rounded-full border border-amber-400/35 bg-amber-500/10 px-3 py-1 text-xs font-bold text-amber-300">
               <Layers className="h-3.5 w-3.5" />
-              <span>首发上线：xQc Vibe Coding 3D 奶酪轮老鼠骑行复刻</span>
+              <span>重磅焕新：5 关 WebGPU 厨房奥德赛（WebGPU Kitchen Odyssey）</span>
             </div>
             <h2 className="mt-3 text-3xl font-black tracking-tight text-white sm:text-4xl">
               选择一款游戏，立刻开滚
@@ -151,8 +151,8 @@ export function HubPage() {
 
         {/* Footer */}
         <footer className="mt-12 flex flex-wrap items-center justify-between gap-2 border-t border-slate-800/80 pt-5 text-[11px] text-slate-500">
-          <span>Plasticine Games · Vite + React 19 + Three.js + Rapier3D</span>
-          <span>存档保存在浏览器 localStorage · 纯程序化几何与 Web Audio 合成</span>
+          <span>Plasticine Games · Three.js WebGPU 厨房奥德赛（5 关室内奇观）+ Rapier3D · 支持外部 GLB 资产</span>
+          <span>存档保存在浏览器 localStorage · 程序化 PBR 与 Web Audio 合成</span>
         </footer>
       </div>
     </div>
