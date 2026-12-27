@@ -101,7 +101,7 @@ export function GameCard({ game, playHref }: GameCardProps) {
 
       {game.controls.length > 0 && (
         <div className="yh-item-keys" aria-label="快捷操作预览">
-          {game.controls.slice(0, 4).map((ctrl) => (
+          {game.controls.map((ctrl) => (
             <span key={ctrl.key} className="yh-mini-key">
               <span className="yh-mini-kbd yh-mono">{ctrl.key}</span>
               <span>{ctrl.label}</span>

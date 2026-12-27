@@ -1,7 +1,6 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
-  Check,
   Gamepad2,
   HelpCircle,
   LayoutGrid,
@@ -17,20 +16,11 @@ import { GAME_REGISTRY } from '../games/registry';
 import { LEVELS, WHEEL_ORDER, WHEEL_SPECS } from '../games/rolly-wheel/levels';
 import type { WheelId } from '../games/rolly-wheel/types';
 import { soundFX } from '../shared/audio';
-import { formatDurationMs, useGamesStore } from '../shared/store';
+import { useGamesStore } from '../shared/store';
 import { GameCard } from './GameCard';
 import { LaunchDock } from './LaunchDock';
-import { TelemetryDialCard } from './TelemetryDialCard';
 
 type ViewMode = 'grid' | 'list';
-
-const LEVEL_SHORT_NAMES = [
-  '瓷盆漩涡',
-  '浓咖回廊',
-  '烘焙飞墙',
-  '酒窖飘移',
-  '盛宴锅塔',
-];
 
 const EASE_OUT = 'cubic-bezier(0.22, 1, 0.36, 1)';
 const SPRING = 'cubic-bezier(0.34, 1.18, 0.64, 1)';
@@ -116,7 +106,6 @@ export function HubPage() {
   const muted = useGamesStore((s) => s.muted);
   const toggleMute = useGamesStore((s) => s.toggleMute);
   const rollyRecords = useGamesStore((s) => s.rollyRecords);
-  const rollyTotalFalls = useGamesStore((s) => s.rollyTotalFalls);
 
   const catalogGridRef = useRef<HTMLDivElement | null>(null);
   const flipRectsRef = useRef<Map<string, DOMRect> | null>(null);
@@ -140,7 +129,7 @@ export function HubPage() {
     });
   }, [query]);
 
-  const showDialCard = query.trim() === '';
+  const isSingleCard = viewMode === 'grid' && filteredGames.length === 1;
   const playHref = `/play/rolly-wheel?level=${selectedLevelIdx}&wheel=${selectedWheelId}`;
 
   // True WAAPI FLIP layout transition when toggling grid <-> list
@@ -226,12 +215,6 @@ export function HubPage() {
   const handleUseDefaultWheel = () => {
     setIsDefaultWheel(true);
     setSelectedWheelId(LEVELS[selectedLevelIdx]?.wheelId ?? 'red_wax_cheese');
-  };
-
-  const handleCycleWheel = () => {
-    const idx = WHEEL_ORDER.indexOf(selectedWheelId);
-    const next = WHEEL_ORDER[(idx + 1) % WHEEL_ORDER.length];
-    handleSelectWheel(next);
   };
 
   const handleLaunch = () => {
@@ -470,7 +453,7 @@ export function HubPage() {
 
             <div
               ref={catalogGridRef}
-              className={`yh-catalog-grid${viewMode === 'list' ? ' is-list' : ''}`}
+              className={`yh-catalog-grid${viewMode === 'list' ? ' is-list' : ''}${isSingleCard ? ' is-single' : ''}`}
             >
               {filteredGames.map((game) => (
                 <GameCard
@@ -479,15 +462,6 @@ export function HubPage() {
                   playHref={game.id === 'rolly-wheel' ? playHref : undefined}
                 />
               ))}
-
-              {showDialCard && (
-                <TelemetryDialCard
-                  wheelId={selectedWheelId}
-                  totalCleared={totalCleared}
-                  totalFalls={rollyTotalFalls}
-                  onCycleWheel={handleCycleWheel}
-                />
-              )}
 
               {filteredGames.length === 0 && (
                 <div className="yh-empty">
@@ -504,52 +478,6 @@ export function HubPage() {
               )}
             </div>
           </main>
-
-          {/* Bottom 5-Level Kitchen Progress Strip */}
-          <section className="yh-levels" aria-label="厨房五关进度">
-            <div className="yh-levels-head">
-              <h2 className="yh-levels-title">厨房五关进度</h2>
-              <span className="yh-levels-progress yh-tabular">
-                {totalCleared} / 5 已通关 · 坠落 {rollyTotalFalls} 次
-              </span>
-            </div>
-
-            <div className="yh-levels-grid">
-              {LEVELS.map((lvl, idx) => {
-                const rec = rollyRecords[idx];
-                const cleared = Boolean(rec?.completed);
-                const selected = idx === selectedLevelIdx;
-                return (
-                  <button
-                    key={lvl.id}
-                    type="button"
-                    aria-pressed={selected}
-                    className={`yh-level-card${cleared ? ' is-cleared' : ''}${selected ? ' is-selected' : ''}`}
-                    onClick={(e) => {
-                      handleSelectLevel(idx);
-                      springPop(e.currentTarget.querySelector('.yh-level-chk'));
-                    }}
-                  >
-                    <span className="yh-level-chk" aria-hidden="true">
-                      {cleared ? (
-                        <Check size={13} strokeWidth={3} />
-                      ) : (
-                        String(idx + 1).padStart(2, '0')
-                      )}
-                    </span>
-                    <div className="yh-level-text">
-                      <div className="yh-level-name">{LEVEL_SHORT_NAMES[idx]}</div>
-                      <div className="yh-level-meta yh-tabular">
-                        {cleared
-                          ? `最佳 ${formatDurationMs(rec?.bestTimeMs ?? null)}`
-                          : lvl.difficultyLabel ?? '★★★☆☆'}
-                      </div>
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
-          </section>
 
           <footer className="yh-footer">
             <span>Plasticine Games · Three.js WebGPU + Rapier3D · 本地 GLB 热替换管线</span>

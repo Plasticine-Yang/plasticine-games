@@ -17,7 +17,7 @@
 
 .yh-shell {
   width: min(1320px, 100%);
-  min-height: min(760px, calc(100dvh - 32px));
+  min-height: min(680px, calc(100dvh - 32px));
   background-color: var(--pd-color-surface-raised);
   border-radius: var(--pd-radius-lg);
   border: 1px solid oklch(1 0 0 / 0.68);
@@ -549,6 +549,15 @@
   gap: 12px;
 }
 
+.yh-catalog-grid.is-single {
+  grid-template-columns: 1fr;
+}
+
+.yh-catalog-grid.is-single .yh-item-chart {
+  max-width: 360px;
+  height: 124px;
+}
+
 /* Catalog Card — Single Container, Zero Nested Cards */
 .yh-card {
   background-color: var(--pd-color-surface);
@@ -831,119 +840,7 @@
 }
 
 .yh-catalog-grid.is-list .yh-item-desc,
-.yh-catalog-grid.is-list .yh-item-keys,
-.yh-catalog-grid.is-list .yh-dial-desc {
-  display: none;
-}
-
-/* Telemetry Semi-Dial Card */
-.yh-dial-head-left {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  min-width: 0;
-}
-
-.yh-dial-head-right {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-shrink: 0;
-}
-
-.yh-dial-cycle-btn {
-  height: 26px;
-  padding: 0 10px;
-  border-radius: var(--pd-radius-full);
-  border: none;
-  background-color: var(--pd-color-accent);
-  color: var(--pd-color-accent-ink);
-  font-size: 10.5px;
-  font-weight: 700;
-  white-space: nowrap;
-  transition:
-    background-color var(--pd-motion-fast) var(--pd-motion-ease),
-    transform var(--pd-motion-fast) var(--pd-motion-spring);
-}
-
-.yh-dial-cycle-btn:active {
-  transform: scale(0.93);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .yh-dial-cycle-btn:hover {
-    background-color: var(--pd-color-forest-raised);
-  }
-}
-
-.yh-dial-wrap {
-  display: flex;
-  justify-content: center;
-  align-items: flex-end;
-  height: 126px;
-  overflow: hidden;
-  flex: 1;
-}
-
-.yh-dial-svg {
-  width: 248px;
-  height: 120px;
-  display: block;
-}
-
-.yh-dial-needle {
-  transform-origin: 110px 102px;
-}
-
-.yh-dial-desc {
-  margin: 0;
-  text-align: center;
-  font-size: 12px;
-  line-height: 1.5;
-  color: var(--pd-color-ink-muted);
-  text-wrap: pretty;
-}
-
-.yh-dial-list-readout {
-  display: none;
-  font-family: var(--pd-font-display);
-  font-size: 21px;
-  font-weight: 700;
-  letter-spacing: -0.03em;
-  line-height: 1;
-  color: var(--pd-color-ink);
-}
-
-.yh-dial-meta {
-  text-align: center;
-  font-size: 11px;
-  color: var(--pd-color-ink-muted);
-}
-
-.yh-catalog-grid.is-list .yh-card.is-dial .yh-item-head {
-  flex: 1;
-  flex-direction: row;
-  align-items: center;
-  justify-content: space-between;
-  min-width: 0;
-}
-
-.yh-catalog-grid.is-list .yh-dial-list-readout {
-  display: inline-block;
-}
-
-.yh-catalog-grid.is-list .yh-dial-wrap {
-  flex: 0 0 124px;
-  height: 54px;
-  align-items: center;
-}
-
-.yh-catalog-grid.is-list .yh-dial-svg {
-  width: 120px;
-  height: 54px;
-}
-
-.yh-catalog-grid.is-list .yh-dial-meta {
+.yh-catalog-grid.is-list .yh-item-keys {
   display: none;
 }
 
@@ -990,118 +887,6 @@
 
 .yh-reset-btn:active {
   transform: scale(0.95);
-}
-
-/* ================= Bottom 5-Level Strip ================= */
-.yh-levels {
-  display: flex;
-  flex-direction: column;
-  gap: 7px;
-}
-
-.yh-levels-head {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
-}
-
-.yh-levels-title {
-  font-family: var(--pd-font-display);
-  font-size: 15px;
-  font-weight: 700;
-  color: var(--pd-color-ink);
-}
-
-.yh-levels-progress {
-  font-size: 11px;
-  font-weight: 600;
-  color: var(--pd-color-ink-muted);
-  padding: 2px 9px;
-  border-radius: var(--pd-radius-full);
-  background-color: var(--pd-color-surface);
-  border: 1px solid var(--pd-color-border);
-}
-
-.yh-levels-grid {
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 8px;
-}
-
-.yh-level-card {
-  background-color: var(--pd-color-surface);
-  border: 1px solid var(--pd-color-border);
-  border-radius: var(--pd-radius-md);
-  padding: 9px 10px;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  text-align: left;
-  min-width: 0;
-  transition:
-    background-color var(--pd-motion-fast) var(--pd-motion-ease),
-    border-color var(--pd-motion-fast) var(--pd-motion-ease),
-    transform 220ms var(--pd-motion-spring);
-}
-
-.yh-level-card:active {
-  transform: scale(0.96);
-}
-
-.yh-level-card.is-cleared {
-  background-color: var(--pd-color-sprout-soft);
-  border-color: oklch(0.82 0.14 127);
-}
-
-.yh-level-card.is-selected {
-  border-color: var(--pd-color-accent);
-  box-shadow: 0 0 0 1px var(--pd-color-accent);
-}
-
-.yh-level-chk {
-  width: 26px;
-  height: 26px;
-  border-radius: 50%;
-  background-color: var(--pd-color-accent);
-  color: var(--pd-color-accent-ink);
-  font-family: var(--pd-font-mono);
-  font-size: 10px;
-  font-weight: 700;
-  display: grid;
-  place-items: center;
-  flex-shrink: 0;
-  transition:
-    background-color var(--pd-motion-fast) var(--pd-motion-ease),
-    color var(--pd-motion-fast) var(--pd-motion-ease),
-    transform 260ms var(--pd-motion-spring);
-}
-
-.yh-level-card.is-cleared .yh-level-chk {
-  background-color: var(--pd-color-sprout);
-  color: var(--pd-color-sprout-ink);
-}
-
-.yh-level-text {
-  min-width: 0;
-}
-
-.yh-level-name {
-  font-size: 11.5px;
-  font-weight: 700;
-  color: var(--pd-color-ink);
-  line-height: 1.2;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.yh-level-meta {
-  font-size: 10px;
-  color: var(--pd-color-ink-muted);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 
 /* Footer */
@@ -1782,10 +1567,6 @@
   .yh-dock {
     grid-column: 1 / -1;
   }
-
-  .yh-levels-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
 }
 
 @media (max-width: 767px) {
@@ -1950,33 +1731,6 @@
     display: flex;
   }
 
-  .yh-catalog-grid.is-list .yh-dial-desc {
-    display: block;
-  }
-
-  .yh-catalog-grid.is-list .yh-card.is-dial .yh-item-head {
-    flex: none;
-  }
-
-  .yh-catalog-grid.is-list .yh-dial-wrap {
-    flex: none;
-    height: 102px;
-    align-items: flex-end;
-  }
-
-  .yh-catalog-grid.is-list .yh-dial-svg {
-    width: 212px;
-    height: 100px;
-  }
-
-  .yh-catalog-grid.is-list .yh-dial-list-readout {
-    display: none;
-  }
-
-  .yh-catalog-grid.is-list .yh-dial-meta {
-    display: block;
-  }
-
   .yh-vs-btn {
     min-width: 36px;
     min-height: 32px;
@@ -1996,17 +1750,8 @@
   }
 
   .yh-launch-cta,
-  .yh-item-link,
-  .yh-dial-cycle-btn {
+  .yh-item-link {
     min-height: 38px;
-  }
-
-  .yh-levels-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .yh-level-card:last-child:nth-child(odd) {
-    grid-column: 1 / -1;
   }
 }
 
