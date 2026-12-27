@@ -2,7 +2,6 @@ import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   Check,
-  Clock,
   Gamepad2,
   HelpCircle,
   LayoutGrid,
@@ -23,7 +22,6 @@ import { GameCard } from './GameCard';
 import { LaunchDock } from './LaunchDock';
 import { TelemetryDialCard } from './TelemetryDialCard';
 
-type FilterGenre = '全部' | '3D 物理跑酷' | '即将上线';
 type ViewMode = 'grid' | 'list';
 
 const LEVEL_SHORT_NAMES = [
@@ -110,7 +108,6 @@ function WheelMiniIcon({ id }: { id: WheelId }) {
 export function HubPage() {
   const navigate = useNavigate();
   const [query, setQuery] = useState('');
-  const [genre, setGenre] = useState<FilterGenre>('全部');
   const [viewMode, setViewMode] = useState<ViewMode>('grid');
   const [selectedLevelIdx, setSelectedLevelIdx] = useState(0);
   const [selectedWheelId, setSelectedWheelId] = useState<WheelId>(LEVELS[0].wheelId);
@@ -133,18 +130,17 @@ export function HubPage() {
   const filteredGames = useMemo(() => {
     const q = query.trim().toLowerCase();
     return GAME_REGISTRY.filter((g) => {
-      const matchGenre = genre === '全部' || g.genre === genre;
-      const matchQuery =
-        !q ||
+      if (!q) return true;
+      return (
         g.title.toLowerCase().includes(q) ||
         g.englishTitle.toLowerCase().includes(q) ||
         g.tagline.toLowerCase().includes(q) ||
-        g.engineTag.toLowerCase().includes(q);
-      return matchGenre && matchQuery;
+        g.engineTag.toLowerCase().includes(q)
+      );
     });
-  }, [genre, query]);
+  }, [query]);
 
-  const showDialCard = query.trim() === '' && genre !== '即将上线';
+  const showDialCard = query.trim() === '';
   const playHref = `/play/rolly-wheel?level=${selectedLevelIdx}&wheel=${selectedWheelId}`;
 
   // True WAAPI FLIP layout transition when toggling grid <-> list
@@ -255,17 +251,11 @@ export function HubPage() {
     dialogRef.current?.close();
   };
 
-  const railFilters: Array<{ value: FilterGenre; label: string; icon: typeof LayoutGrid }> = [
-    { value: '全部', label: '全部游戏', icon: LayoutGrid },
-    { value: '3D 物理跑酷', label: '3D 物理跑酷', icon: Gamepad2 },
-    { value: '即将上线', label: '即将上线槽位', icon: Clock },
-  ];
-
   return (
     <div className="yh-stage">
       <div className="yh-shell">
         {/* Left Forest Icon Rail */}
-        <aside className="yh-rail" aria-label="游戏分类导航">
+        <aside className="yh-rail" aria-label="快捷导航">
           <div className="yh-logo-mark" aria-label="Plasticine Games">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
               <circle cx="12" cy="7" r="2.6" />
@@ -276,23 +266,35 @@ export function HubPage() {
             </svg>
           </div>
 
-          <nav className="yh-rail-nav" aria-label="按类型筛选">
-            {railFilters.map(({ value, label, icon: Icon }) => {
-              const active = genre === value;
-              return (
-                <button
-                  key={value}
-                  type="button"
-                  title={label}
-                  aria-label={label}
-                  aria-pressed={active}
-                  className={`yh-rail-btn${active ? ' is-active' : ''}`}
-                  onClick={() => setGenre(value)}
-                >
-                  <Icon size={18} strokeWidth={1.9} aria-hidden="true" />
-                </button>
-              );
-            })}
+          <nav className="yh-rail-nav" aria-label="主功能导航">
+            <button
+              type="button"
+              title="游戏大厅"
+              aria-label="游戏大厅"
+              aria-pressed="true"
+              className="yh-rail-btn is-active"
+              onClick={() => setQuery('')}
+            >
+              <LayoutGrid size={18} strokeWidth={1.9} aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              title="快速开玩 Rolly"
+              aria-label="快速开玩 Rolly"
+              className="yh-rail-btn"
+              onClick={handleLaunch}
+            >
+              <Gamepad2 size={18} strokeWidth={1.9} aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              title="键位与接入指南"
+              aria-label="键位与接入指南"
+              className="yh-rail-btn"
+              onClick={openGuideDialog}
+            >
+              <HelpCircle size={18} strokeWidth={1.9} aria-hidden="true" />
+            </button>
           </nav>
 
           <button
@@ -391,9 +393,9 @@ export function HubPage() {
             </svg>
 
             <div className="yh-banner-copy">
-              <h1 className="yh-banner-title">选择一款游戏，即刻开滚</h1>
+              <h1 className="yh-banner-title">选择关卡与座驾，即刻开滚</h1>
               <p className="yh-banner-sub">
-                独立拆包懒加载与生命周期管理 · 退出自动回收 3D 引擎与音频
+                WebGPU 室内厨房奇观 · 默认丝滑爽玩手感 · 退出自动回收 3D 引擎与音频
               </p>
             </div>
 
@@ -426,7 +428,7 @@ export function HubPage() {
               <div className="yh-section-title-group">
                 <h2 className="yh-section-title">游戏目录</h2>
                 <span className="yh-section-sub yh-tabular">
-                  {filteredGames.length} 款条目 · {genre}
+                  {filteredGames.length} 款可游玩 · 5 关室内厨房
                 </span>
               </div>
 
@@ -490,16 +492,13 @@ export function HubPage() {
               {filteredGames.length === 0 && (
                 <div className="yh-empty">
                   <p className="yh-empty-title">没有找到匹配的游戏</p>
-                  <p className="yh-empty-sub">试试清空关键词或切换左侧分类筛选</p>
+                  <p className="yh-empty-sub">试试清空搜索关键词查看当前可游玩游戏</p>
                   <button
                     type="button"
                     className="yh-reset-btn"
-                    onClick={() => {
-                      setQuery('');
-                      setGenre('全部');
-                    }}
+                    onClick={() => setQuery('')}
                   >
-                    重置筛选
+                    清空搜索
                   </button>
                 </div>
               )}

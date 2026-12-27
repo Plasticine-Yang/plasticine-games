@@ -206,6 +206,8 @@ export function TelemetryDialCard({
         </svg>
       </div>
 
+      <p className="yh-dial-desc">{spec.description}</p>
+
       <div className="yh-dial-meta yh-tabular">
         已通关 {totalCleared}/5 关 · 坠落 {totalFalls} 次 · 贴墙抓地 ×{spec.wallGrip.toFixed(2)}
       </div>

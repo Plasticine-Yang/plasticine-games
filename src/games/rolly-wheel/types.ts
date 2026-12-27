@@ -121,53 +121,14 @@ export interface PhysicsTuning {
 }
 
 export const DEFAULT_TUNING: PhysicsTuning = {
-  driveScale: 1.0,
-  maxSpeedScale: 1.0,
-  turnScale: 1.0,
-  balanceSensitivity: 1.0,
-  gravityScale: 1.0,
-  jumpScale: 1.0,
-  wallRideGrip: 1.0,
-  frictionScale: 1.0,
-};
-
-export const TUNING_PRESETS: Record<
-  'original' | 'chill' | 'chaos',
-  { label: string; desc: string; tuning: PhysicsTuning }
-> = {
-  original: {
-    label: '经典手感',
-    desc: '经典倾角平衡与反打救车',
-    tuning: { ...DEFAULT_TUNING },
-  },
-  chill: {
-    label: '丝滑爽玩',
-    desc: '超稳不倒，轻松集齐奶酪',
-    tuning: {
-      driveScale: 1.15,
-      maxSpeedScale: 1.05,
-      turnScale: 1.12,
-      balanceSensitivity: 0.45,
-      gravityScale: 0.92,
-      jumpScale: 1.18,
-      wallRideGrip: 1.35,
-      frictionScale: 1.25,
-    },
-  },
-  chaos: {
-    label: '极速混沌',
-    desc: '低重力狂飙，牛顿已下线',
-    tuning: {
-      driveScale: 1.6,
-      maxSpeedScale: 1.5,
-      turnScale: 1.4,
-      balanceSensitivity: 1.45,
-      gravityScale: 0.72,
-      jumpScale: 1.5,
-      wallRideGrip: 1.6,
-      frictionScale: 0.65,
-    },
-  },
+  driveScale: 1.15,
+  maxSpeedScale: 1.05,
+  turnScale: 1.12,
+  balanceSensitivity: 0.45,
+  gravityScale: 0.92,
+  jumpScale: 1.18,
+  wallRideGrip: 1.35,
+  frictionScale: 1.25,
 };
 
 export type GamePhase =

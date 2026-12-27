@@ -1,29 +1,29 @@
 import { useEffect, useRef, useState, type ChangeEvent } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
-  Flame,
-  RotateCcw,
-  SlidersHorizontal,
-  X,
-  Trophy,
-  Skull,
+  AlertTriangle,
   ArrowRight,
-  HelpCircle,
-  Camera,
-  Play,
-  Flag,
-  Building2,
-  Upload,
   Box,
+  Building2,
+  Camera,
+  Flag,
+  Flame,
+  HelpCircle,
+  Play,
+  RotateCcw,
+  Skull,
+  SlidersHorizontal,
+  Trophy,
+  Upload,
+  X,
 } from 'lucide-react';
 import type { GameShellProps } from '../../shared/types';
 import { formatDurationMs, useGamesStore } from '../../shared/store';
-import { RollyEngine } from './engine';
 import { CheeseChargeRing } from './CheeseChargeRing';
+import { RollyEngine } from './engine';
 import { LEVELS, WHEEL_ORDER, WHEEL_SPECS } from './levels';
 import {
   DEFAULT_TUNING,
-  TUNING_PRESETS,
   type HudSnapshot,
   type LevelDef,
   type PhysicsTuning,
@@ -112,26 +112,29 @@ const WHEEL_SHORT_LABELS: Record<WheelId, string> = {
   red_wax_cheese: '红蜡轮',
 };
 
+function CheeseIcon() {
+  return (
+    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M3 12L19 5l2 7v7H3v-7z" />
+      <circle cx="9.5" cy="14.5" r="1.4" fill="currentColor" stroke="none" />
+      <circle cx="15" cy="13" r="1.2" fill="currentColor" stroke="none" />
+      <circle cx="16.5" cy="16.5" r="1" fill="currentColor" stroke="none" />
+    </svg>
+  );
+}
+
 function GpuBackendBadge({
   backend,
-  compact = false,
+  dark = false,
 }: {
   backend?: 'WebGPU' | 'WebGL2';
-  compact?: boolean;
+  dark?: boolean;
 }) {
   const isWebGPU = backend === 'WebGPU';
   const label = backend ?? 'GPU…';
   return (
     <span
-      className={`inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 font-mono font-bold tracking-tight ${
-        compact ? 'text-[9px]' : 'text-[10px]'
-      } ${
-        isWebGPU
-          ? 'border-emerald-400/40 bg-emerald-500/15 text-emerald-200'
-          : backend === 'WebGL2'
-            ? 'border-amber-400/35 bg-amber-500/15 text-amber-200'
-            : 'border-white/20 bg-white/10 text-slate-300'
-      }`}
+      className={`yr-gpu-pill${dark ? ' is-dark' : isWebGPU ? '' : ' is-fallback'}`}
       title={
         isWebGPU
           ? '当前渲染后端：Three.js WebGPU'
@@ -140,15 +143,7 @@ function GpuBackendBadge({
             : '正在初始化渲染器'
       }
     >
-      <span
-        className={`h-1.5 w-1.5 rounded-full ${
-          isWebGPU
-            ? 'bg-gradient-to-br from-emerald-400 to-amber-300 shadow-[0_0_6px_rgba(52,211,153,0.85)]'
-            : backend === 'WebGL2'
-              ? 'bg-amber-400 shadow-[0_0_6px_rgba(251,191,36,0.65)]'
-              : 'bg-slate-400'
-        }`}
-      />
+      <span className="yr-gpu-dot" aria-hidden="true" />
       <span>{label}</span>
     </span>
   );
@@ -336,10 +331,6 @@ export function RollyGame({ paused, onExit }: GameShellProps) {
     }
   };
 
-  const applyPreset = (key: keyof typeof TUNING_PRESETS) => {
-    setTuning({ ...TUNING_PRESETS[key].tuning });
-  };
-
   const handleUploadMouseGlb = async (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     e.target.value = '';
@@ -394,10 +385,12 @@ export function RollyGame({ paused, onExit }: GameShellProps) {
     (engineRef.current as ExtendedRollyEngine | null)?.resetCustomWheel?.();
   };
 
+  const progressScale = Math.max(0, Math.min(1, hud.progressPct / 100));
+
   return (
-    <div className="relative h-full w-full overflow-hidden bg-[#1e1610]">
+    <div className="yr-canvas-stage">
       {/* 3D WebGPU / WebGL2 Canvas Mount */}
-      <div ref={containerRef} className="h-full w-full" />
+      <div ref={containerRef} className="yr-canvas-mount" />
 
       {/* Floating Swiss cheese radial jump charge meter beside the mouse */}
       <CheeseChargeRing
@@ -407,41 +400,34 @@ export function RollyGame({ paused, onExit }: GameShellProps) {
         visible={chargeRingVisible}
       />
 
-      {/* Top-center warm frosted HUD */}
-      <div className="pointer-events-none fixed top-3 left-1/2 z-30 flex -translate-x-1/2 flex-col items-center gap-1.5">
-        <div className="pointer-events-auto flex flex-wrap items-center justify-center gap-2 rounded-2xl border border-white/10 bg-slate-950/72 px-3.5 py-1.5 text-xs shadow-lg backdrop-blur-md">
-          <span
-            className="h-2.5 w-2.5 rounded-full ring-1 ring-white/40"
-            style={{ backgroundColor: currentWheel.accentColor }}
-          />
-          <span className="font-black text-white">{currentLevel.title}</span>
+      {/* Top-center Yarrow telemetry HUD */}
+      <div className="yr-hud-top">
+        <div className="yr-telemetry-pill">
+          <span className="yr-telemetry-dot" aria-hidden="true" />
+          <span className="yr-telemetry-title">{currentLevel.title}</span>
           <GpuBackendBadge backend={hudExt.rendererBackend} />
-          <span className="h-3.5 w-px bg-white/20" />
-          <span className="font-mono font-bold text-amber-300">
-            {formatDurationMs(hud.elapsedMs)}
+          <span className="yr-telemetry-sep" aria-hidden="true" />
+          <span className="yr-telemetry-stat">{formatDurationMs(hud.elapsedMs)}</span>
+          <span className="yr-telemetry-stat" title="已收集奶酪块">
+            <CheeseIcon />
+            <span>
+              {hud.collectedCount}/{hud.totalCollectibles}
+            </span>
           </span>
-          <span
-            className="flex items-center gap-1 font-mono font-bold text-yellow-300"
-            title="已收集奶酪块"
-          >
-            <span>🧀</span>
-            {hud.collectedCount}/{hud.totalCollectibles}
+          <span className="yr-telemetry-stat is-danger" title="倾倒/坠落次数">
+            <Skull size={13} strokeWidth={2.2} aria-hidden="true" />
+            <span>{hud.falls}</span>
           </span>
-          <span
-            className="flex items-center gap-1 font-mono font-bold text-rose-300"
-            title="倾倒/坠落次数"
-          >
-            <Skull className="h-3.5 w-3.5" />
-            {hud.falls}
-          </span>
-          <span className="hidden items-center gap-1 font-semibold text-emerald-300 sm:flex">
-            <Flag className="h-3 w-3" />
-            {Math.max(0, hud.checkpointIndex + 1)}/{hud.totalCheckpoints}
+          <span className="yr-telemetry-stat is-success" title="检查点进度">
+            <Flag size={12} strokeWidth={2.2} aria-hidden="true" />
+            <span>
+              {Math.max(0, hud.checkpointIndex + 1)}/{hud.totalCheckpoints}
+            </span>
           </span>
         </div>
 
-        {/* 5-level switcher pills (Level 0 highlighted as Grand Kitchen Atrium) */}
-        <div className="pointer-events-auto flex items-center gap-1 rounded-xl border border-white/10 bg-slate-950/58 p-1 backdrop-blur-md">
+        {/* 5-level forest green switcher pills */}
+        <div className="yr-level-strip" role="group" aria-label="切换厨房关卡">
           {LEVELS.map((lvl) => {
             const active = lvl.index === hud.levelIndex;
             const done = rollyRecords[lvl.index]?.completed;
@@ -450,290 +436,260 @@ export function RollyGame({ paused, onExit }: GameShellProps) {
             return (
               <button
                 key={lvl.id}
+                type="button"
+                aria-pressed={active}
                 onClick={() => handleSelectLevel(lvl.index)}
-                className={`flex items-center gap-1 rounded-lg px-2 py-0.5 text-[10px] font-bold transition ${
-                  active
-                    ? 'bg-amber-400 text-slate-950 shadow-sm'
-                    : isAtrium
-                      ? 'bg-amber-500/18 text-amber-200 ring-1 ring-amber-400/30 hover:bg-amber-500/30'
-                      : 'text-slate-100/90 hover:bg-white/15'
-                }`}
+                className={`yr-level-btn${active ? ' is-active' : ''}${done ? ' is-done' : ''}`}
                 title={`${lvl.title}${lvlDifficulty ? ` · ${lvlDifficulty}` : ''} · ${WHEEL_SPECS[lvl.wheelId].name}`}
               >
                 {isAtrium ? (
-                  <Building2
-                    className={`h-2.5 w-2.5 ${active ? 'text-slate-950' : 'text-amber-300'}`}
-                  />
+                  <Building2 size={12} strokeWidth={2.2} aria-hidden="true" />
                 ) : (
-                  <span>{lvl.index + 1}</span>
+                  <span className="yr-mono">{lvl.index + 1}</span>
                 )}
-                <span className="hidden sm:inline">
+                <span className="yr-level-label-text">
                   {LEVEL_SHORT_NAMES[lvl.index] ?? lvl.title}
                 </span>
-                {done && (
-                  <Trophy
-                    className={`h-2.5 w-2.5 ${active ? 'text-slate-950' : 'text-emerald-300'}`}
-                  />
-                )}
+                {done && <Trophy size={11} strokeWidth={2.2} aria-hidden="true" />}
               </button>
             );
           })}
         </div>
 
-        {/* Slim course progress bar */}
-        <div className="h-1 w-60 overflow-hidden rounded-full bg-slate-950/40 ring-1 ring-white/25">
+        {/* Slim course progress bar driven by transform: scaleX */}
+        <div className="yr-progress-track" aria-hidden="true">
           <div
-            className="h-full rounded-full bg-gradient-to-r from-amber-400 via-yellow-300 to-emerald-400 transition-all duration-100"
-            style={{ width: `${hud.progressPct}%` }}
+            className="yr-progress-fill"
+            style={{ transform: `scaleX(${progressScale.toFixed(4)})` }}
           />
         </div>
       </div>
 
-      {/* Transient Wheel Quick-Swap HUD Strip (pops ~1.8s on 1-5 switch) */}
+      {/* Transient Wheel Quick-Swap HUD Strip */}
       {wheelToastVisible && (
-        <div
-          key={wheelToastKey}
-          className="animate-wheel-toast pointer-events-none fixed top-[102px] left-1/2 z-30 flex items-center gap-1 rounded-2xl border border-amber-300/30 bg-slate-950/82 px-2 py-1.5 shadow-2xl backdrop-blur-md"
-        >
+        <div key={wheelToastKey} className="animate-wheel-toast yr-wheel-toast">
           {WHEEL_ORDER.map((wid, idx) => {
-            const spec = WHEEL_SPECS[wid];
             const active = hud.wheelId === wid;
             return (
               <div
                 key={wid}
-                className={`flex items-center gap-1.5 rounded-xl border px-2 py-1 text-[10px] font-bold transition ${
-                  active
-                    ? 'border-amber-300 bg-amber-400 text-slate-950 shadow-sm shadow-amber-400/40'
-                    : 'border-white/10 bg-white/5 text-slate-300'
-                }`}
+                className={`yr-wheel-chip${active ? ' is-active' : ''}`}
               >
-                <span
-                  className={`inline-flex h-4 w-4 items-center justify-center rounded font-mono text-[9px] font-black ${
-                    active ? 'bg-slate-950/20 text-slate-950' : 'bg-white/10 text-slate-200'
-                  }`}
-                >
-                  {idx + 1}
-                </span>
-                <span
-                  className="h-2 w-2 rounded-full ring-1 ring-black/25"
-                  style={{ backgroundColor: spec.accentColor }}
-                />
-                <span className="whitespace-nowrap">{WHEEL_SHORT_LABELS[wid]}</span>
+                <span className="yr-wheel-chip-num">{idx + 1}</span>
+                <span>{WHEEL_SHORT_LABELS[wid]}</span>
               </div>
             );
           })}
         </div>
       )}
 
-      {/* Compact Lean Balance Bar stacked cleanly above the bottom control hints */}
-      <div className="pointer-events-none fixed bottom-[50px] left-1/2 z-30 flex -translate-x-1/2 flex-col items-center gap-1.5">
+      {/* Lean Balance Bar & Wall-Ride Callout */}
+      <div className="yr-lean-stack">
         {hud.isWallRiding && (
-          <div className="animate-wall-glow flex items-center gap-1.5 rounded-full bg-amber-400 px-4 py-1 text-xs font-black tracking-wider text-slate-950 shadow-lg">
-            <Flame className="h-4 w-4 fill-red-600 text-red-600" />
+          <div className="animate-wall-glow yr-wallride-pill">
+            <Flame size={14} strokeWidth={2.3} aria-hidden="true" />
             <span>WALL-RIDE! 按 Space 弹射跳墙</span>
           </div>
         )}
 
         <div
-          className={`flex items-center gap-2.5 rounded-xl border bg-slate-950/64 px-3 py-1.5 shadow-xl backdrop-blur-md ${
-            balanceDanger ? 'animate-hazard-pulse border-red-400' : 'border-white/12'
-          }`}
+          className={`yr-lean-pill${balanceDanger ? ' animate-hazard-pulse is-danger' : ''}`}
         >
-          <span
-            className={`whitespace-nowrap text-[10px] font-bold ${
-              balanceDanger ? 'text-red-300' : 'text-slate-200'
-            }`}
-          >
-            {balanceDanger ? '⚠️ 反打 A/D' : '倾角'}
+          <span className={`yr-lean-label${balanceDanger ? ' is-danger' : ''}`}>
+            {balanceDanger ? (
+              <>
+                <AlertTriangle size={13} strokeWidth={2.4} aria-hidden="true" />
+                <span>反打 A/D</span>
+              </>
+            ) : (
+              <span>倾角</span>
+            )}
           </span>
 
-          <div className="relative h-2 w-44 overflow-hidden rounded-full bg-slate-800/90 ring-1 ring-white/15">
-            <div className="absolute inset-y-0 left-[26%] right-[26%] bg-emerald-400/25" />
-            <div className="absolute inset-y-0 left-0 w-[14%] bg-red-500/45" />
-            <div className="absolute inset-y-0 right-0 w-[14%] bg-red-500/45" />
-            <div className="absolute inset-y-0 left-1/2 w-0.5 -translate-x-1/2 bg-white/60" />
+          <div className="yr-lean-track" aria-hidden="true">
+            <div className="yr-lean-safe" />
+            <div className="yr-lean-edge is-left" />
+            <div className="yr-lean-edge is-right" />
+            <div className="yr-lean-center" />
             <div
-              className={`absolute top-1/2 h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-slate-950 shadow ${
-                balanceDanger ? 'bg-red-400' : 'bg-amber-300'
-              }`}
+              className={`yr-lean-marker${balanceDanger ? ' is-danger' : ''}`}
               style={{ left: `${50 + hud.wheelLean * 46}%` }}
             />
           </div>
 
-          <span className="w-12 text-right font-mono text-[10px] font-bold text-amber-300">
-            {speedKmh} km/h
-          </span>
+          <span className="yr-lean-speed">{speedKmh} km/h</span>
         </div>
       </div>
 
-      {/* Help Tips Popover (anchored above bottom control bar) */}
+      {/* Help Tips Popover */}
       {showTips && (
-        <div className="pointer-events-auto fixed right-4 bottom-16 z-40 w-72 rounded-2xl border-2 border-dashed border-amber-500 bg-amber-50/95 p-3 text-slate-900 shadow-2xl">
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-[11px] font-black text-red-700">
-              🖌️ 操作与玩法秘籍
+        <div className="yr-tips-sheet" role="region" aria-label="操作与玩法秘籍">
+          <div className="yr-tips-head">
+            <span className="yr-tips-title">
+              <HelpCircle size={15} strokeWidth={2.2} aria-hidden="true" />
+              <span>操作与玩法秘籍</span>
             </span>
             <button
+              type="button"
               onClick={() => setShowTips(false)}
-              className="rounded p-0.5 text-slate-600 hover:bg-amber-200"
+              className="yr-surface-icon-btn"
+              aria-label="关闭玩法提示"
             >
-              <X className="h-3.5 w-3.5" />
+              <X size={14} strokeWidth={2.2} aria-hidden="true" />
             </button>
           </div>
-          <p className="mt-1.5 text-[10px] leading-relaxed text-slate-700">
-            • <strong>Q / E 双脚蹬轮：</strong>单按 Q 左脚、E 右脚，交替点按触发加速节奏，<strong>同时按住双脚狂奔</strong>！配合 WASD 转向救车。<br />
-            • <strong>Space 蓄力跳：</strong>按住蓄满奶酪圆环，松手飞越旋涡液体与机关。<br />
-            • <strong>公转 / 滑动锅铲：</strong>木质锅铲与切菜板会实时公转或往复滑动，抓准节奏登板会被稳稳带着走！<br />
-            • <strong>炽热炉灶陷阱：</strong>避开发光的铸铁炉灶铁网，烫到会原地弹飞受损。<br />
-            • <strong>瓷砖防溅背墙：</strong>高速斜切金色花纹瓷砖背墙即可触发贴墙滑行（Wall-Ride），按 Space 弹射跃向对墙！<br />
-            • <strong>1–5 切座驾 / B 返回大厅：</strong>1–5 随时热切 5 种圆轮；B 键一键返回第 1 关瓷盆漩涡大厅。<br />
-            • <strong>Tab / V 调参台：</strong>实时调整物理参数，并支持导入外部 <strong>.glb/.gltf</strong> 老鼠与轮子模型热替换！
-          </p>
+          <ul className="yr-tips-list">
+            <li>
+              <strong>Q / E 双脚蹬轮：</strong>单按 Q 左脚、E 右脚，交替点按加速，<strong>双按全速狂奔</strong>！
+            </li>
+            <li>
+              <strong>Space 蓄力跳：</strong>按住蓄满奶酪圆环，松手飞越旋涡与机关。
+            </li>
+            <li>
+              <strong>公转 / 滑动锅铲：</strong>抓准节奏登板会被平台稳稳承载。
+            </li>
+            <li>
+              <strong>瓷砖防溅背墙：</strong>高速斜切金色花纹背墙触发贴墙滑行，按 Space 弹射跃向对墙。
+            </li>
+            <li>
+              <strong>1–5 切座驾 / B 返回大厅：</strong>随时热切圆轮，默认已采用丝滑爽玩物理手感。
+            </li>
+            <li>
+              <strong>Tab / V 调参台：</strong>微调物理参数，并支持导入本地 <strong>.glb/.gltf</strong> 模型热替换。
+            </li>
+          </ul>
         </div>
       )}
 
-      {/* Sleek Screenshot-Inspired Bottom Control Hints Bar */}
-      <div className="pointer-events-auto fixed bottom-2.5 left-1/2 z-30 flex max-w-[calc(100vw-16px)] -translate-x-1/2 items-center gap-2 overflow-x-auto rounded-xl border border-white/10 bg-slate-950/66 px-3 py-1.5 text-[10px] font-semibold text-slate-200/95 shadow-lg backdrop-blur-md">
-        <span className="flex shrink-0 items-center gap-1">
-          <span
-            className={`keycap !h-[18px] !min-w-[18px] !px-1 !text-[9px] ${
-              leftFootActive ? 'keycap-active' : ''
-            }`}
-          >
-            Q
-          </span>
-          <span
-            className={`keycap !h-[18px] !min-w-[18px] !px-1 !text-[9px] ${
-              rightFootActive ? 'keycap-active' : ''
-            }`}
-          >
-            E
-          </span>
-          <span className="ml-0.5 whitespace-nowrap text-slate-300">
-            左右脚蹬轮 / 双按狂奔
-          </span>
+      {/* Bottom Forest Control Hints Bar */}
+      <div className="yr-controls-bar" role="toolbar" aria-label="快捷操作提示">
+        <span className="yr-ctrl-group">
+          <span className={`yr-keycap${leftFootActive ? ' is-active' : ''}`}>Q</span>
+          <span className={`yr-keycap${rightFootActive ? ' is-active' : ''}`}>E</span>
+          <span>蹬轮 / 双按狂奔</span>
         </span>
 
-        <span className="h-3 w-px shrink-0 bg-white/15" />
+        <span className="yr-ctrl-sep" aria-hidden="true" />
 
-        <span className="flex shrink-0 items-center gap-1">
-          <span className="keycap !h-[18px] !min-w-0 !px-1.5 !text-[9px]">Space</span>
-          <span className="whitespace-nowrap text-slate-300">蓄力跳</span>
+        <span className="yr-ctrl-group">
+          <span className="yr-keycap">Space</span>
+          <span>蓄力跳</span>
         </span>
 
-        <span className="h-3 w-px shrink-0 bg-white/15" />
+        <span className="yr-ctrl-sep" aria-hidden="true" />
 
         <button
+          id="yr-btn-tuning"
+          type="button"
           onClick={() => setDebugOpen((o) => !o)}
-          className={`flex shrink-0 items-center gap-1 rounded px-1 py-0.5 transition ${
-            debugOpen ? 'bg-amber-400/20 text-amber-200' : 'hover:bg-white/10 hover:text-amber-200'
-          }`}
+          className={`yr-ctrl-btn${debugOpen ? ' is-active' : ''}`}
+          aria-pressed={debugOpen}
           title="打开/关闭调参台与 GLB 热替换 (Tab / V)"
         >
-          <span
-            className={`keycap !h-[18px] !min-w-0 !px-1.5 !text-[9px] ${
-              debugOpen ? 'keycap-active' : ''
-            }`}
-          >
-            Tab
-          </span>
-          <span className="whitespace-nowrap">调参台</span>
+          <span className={`yr-keycap${debugOpen ? ' is-active' : ''}`}>Tab</span>
+          <span>调参台</span>
         </button>
 
-        <span className="h-3 w-px shrink-0 bg-white/15" />
+        <span className="yr-ctrl-sep" aria-hidden="true" />
 
         <button
+          type="button"
           onClick={triggerWheelToast}
-          className="flex shrink-0 items-center gap-1 rounded px-1 py-0.5 transition hover:bg-white/10 hover:text-amber-200"
+          className="yr-ctrl-btn"
           title="按数字键 1–5 随时切换座驾"
         >
-          <span className="keycap !h-[18px] !min-w-0 !px-1.5 !text-[9px]">1-5</span>
-          <span className="whitespace-nowrap">切座驾</span>
+          <span className="yr-keycap">1-5</span>
+          <span>切座驾</span>
         </button>
 
-        <span className="h-3 w-px shrink-0 bg-white/15" />
+        <span className="yr-ctrl-sep" aria-hidden="true" />
 
         <button
+          type="button"
           onClick={handleReturnToBuilding}
-          className="flex shrink-0 items-center gap-1 rounded px-1 py-0.5 transition hover:bg-white/10 hover:text-amber-200"
+          className="yr-ctrl-btn"
           title="返回瓷盆漩涡大厅 (B)"
         >
-          <span className="keycap !h-[18px] !min-w-[18px] !px-1 !text-[9px]">B</span>
-          <span className="whitespace-nowrap">返回大厅</span>
+          <span className="yr-keycap">B</span>
+          <span>回大厅</span>
         </button>
 
-        <span className="h-3 w-px shrink-0 bg-white/15" />
+        <span className="yr-ctrl-sep" aria-hidden="true" />
 
-        {/* Compact secondary utilities */}
-        <span className="hidden shrink-0 items-center gap-1 text-slate-400 xl:flex">
-          <span className="keycap !h-[16px] !min-w-0 !px-1 !text-[8px] !text-slate-300">
-            WASD
-          </span>
-        </span>
         <button
+          type="button"
           onClick={() => engineRef.current?.respawnAtCheckpoint()}
-          className="flex shrink-0 items-center gap-0.5 rounded px-1 py-0.5 text-slate-300 transition hover:bg-white/10 hover:text-amber-300"
+          className="yr-ctrl-btn"
           title="回到检查点 (R)"
+          aria-label="回到检查点"
         >
-          <RotateCcw className="h-3 w-3" />
-          <span className="hidden sm:inline">R</span>
+          <RotateCcw size={13} strokeWidth={2.2} aria-hidden="true" />
+          <span className="yr-mono">R</span>
         </button>
+
         <button
+          type="button"
           onClick={() => engineRef.current?.cycleCamera()}
-          className="flex shrink-0 items-center gap-0.5 rounded px-1 py-0.5 text-slate-300 transition hover:bg-white/10 hover:text-amber-300"
+          className="yr-ctrl-btn"
           title="切换视角 (C)"
+          aria-label="切换视角"
         >
-          <Camera className="h-3 w-3" />
-          <span className="hidden lg:inline">
+          <Camera size={13} strokeWidth={2.2} aria-hidden="true" />
+          <span>
             {hud.cameraMode === 'standard' ? '标准' : hud.cameraMode === 'close' ? '特写' : '广角'}
           </span>
         </button>
+
         <button
+          type="button"
           onClick={() => setShowTips((s) => !s)}
-          className={`flex shrink-0 items-center rounded px-1 py-0.5 transition hover:bg-white/10 ${
-            showTips ? 'text-amber-300' : 'text-amber-300/85'
-          }`}
+          className={`yr-ctrl-btn${showTips ? ' is-active' : ''}`}
           title="玩法提示"
+          aria-label="开关玩法提示"
+          aria-pressed={showTips}
         >
-          <HelpCircle className="h-3.5 w-3.5" />
+          <HelpCircle size={14} strokeWidth={2.2} aria-hidden="true" />
         </button>
       </div>
 
-      {/* Right-side Physics Tuning Drawer with 5-wheel switcher & External GLB Hot-Swap */}
+      {/* Right-side Yarrow Physics Tuning Drawer (NO presets, defaults to 丝滑爽玩) */}
       {debugOpen && (
-        <aside className="fixed top-14 right-4 bottom-14 z-40 flex w-76 flex-col overflow-hidden rounded-2xl border border-white/20 bg-slate-950/88 shadow-2xl backdrop-blur-lg">
-          <div className="flex items-start justify-between gap-2 border-b border-slate-800 px-4 py-3">
+        <aside className="yr-drawer" aria-label="物理调参台">
+          <div className="yr-drawer-head">
             <div>
-              <div className="flex items-center gap-2">
-                <SlidersHorizontal className="h-3.5 w-3.5 text-amber-300" />
-                <h3 className="text-sm font-black text-amber-300">物理调参台</h3>
-              </div>
-              <div className="mt-1 flex items-center gap-2">
-                <GpuBackendBadge backend={hudExt.rendererBackend} compact />
-                <span className="text-[10px] text-slate-400">Tab / V 开关</span>
+              <h3 className="yr-drawer-title">
+                <SlidersHorizontal size={15} strokeWidth={2.2} aria-hidden="true" />
+                <span>物理调参台</span>
+              </h3>
+              <div className="yr-drawer-sub">
+                <GpuBackendBadge backend={hudExt.rendererBackend} dark />
+                <span>Tab / V 开关</span>
               </div>
             </div>
             <button
+              type="button"
               onClick={() => setDebugOpen(false)}
-              className="rounded-lg p-1 text-slate-400 hover:bg-slate-800 hover:text-white"
+              className="yr-drawer-close"
+              aria-label="关闭物理调参台"
             >
-              <X className="h-4 w-4" />
+              <X size={15} strokeWidth={2.2} aria-hidden="true" />
             </button>
           </div>
 
-          <div className="flex-1 overflow-y-auto px-4 py-3">
+          <div className="yr-drawer-body">
             {/* External GLB Asset Hot-Swap */}
-            <div className="mb-4 rounded-xl border border-amber-400/25 bg-slate-900/75 p-2.5">
-              <div className="mb-2 flex items-center gap-1.5 text-[10px] font-bold tracking-wider text-amber-300 uppercase">
-                <Box className="h-3 w-3" />
-                <span>外部 GLB 资产热替换</span>
+            <div className="yr-drawer-section">
+              <div className="yr-drawer-label">
+                <span className="yr-drawer-label-left">
+                  <Box size={13} strokeWidth={2.2} aria-hidden="true" />
+                  <span>外部 GLB 热替换</span>
+                </span>
               </div>
 
-              {/* Mouse GLB */}
-              <div className="mb-2">
-                <div className="mb-1 flex items-center justify-between text-[10px]">
-                  <span className="font-semibold text-slate-200">自定义老鼠 GLB</span>
-                  <span className="max-w-[130px] truncate font-mono text-[9px] text-slate-400">
+              <div className="yr-glb-row">
+                <div className="yr-glb-meta">
+                  <span>自定义老鼠 GLB</span>
+                  <span className="yr-glb-name">
                     {mouseGlbLoading ? '加载中…' : activeMouseName ?? '内置毛绒鼠'}
                   </span>
                 </div>
@@ -741,36 +697,34 @@ export function RollyGame({ paused, onExit }: GameShellProps) {
                   ref={mouseFileInputRef}
                   type="file"
                   accept=".glb,.gltf"
-                  className="hidden"
+                  style={{ display: 'none' }}
                   onChange={handleUploadMouseGlb}
                 />
-                <div className="flex gap-1.5">
+                <div className="yr-glb-actions">
                   <button
+                    type="button"
                     onClick={() => mouseFileInputRef.current?.click()}
                     disabled={mouseGlbLoading}
-                    className="flex flex-1 items-center justify-center gap-1 rounded-lg border border-slate-700 bg-slate-800 px-2 py-1 text-[10px] font-bold text-slate-100 transition hover:border-amber-400/60 hover:text-amber-300 disabled:opacity-50"
+                    className="yr-glb-upload"
                   >
-                    <Upload className="h-3 w-3" />
+                    <Upload size={12} strokeWidth={2.2} aria-hidden="true" />
                     <span>选择 .glb/.gltf</span>
                   </button>
                   <button
+                    type="button"
                     onClick={handleResetMouseGlb}
-                    className="rounded-lg border border-slate-700 bg-slate-900 px-2 py-1 text-[10px] font-bold text-slate-300 transition hover:border-slate-500 hover:text-white"
-                    title="恢复内置程序化毛绒鼠"
+                    className="yr-glb-reset"
                   >
                     重置
                   </button>
                 </div>
-                {mouseGlbError && (
-                  <p className="mt-1 text-[9px] font-medium text-rose-400">{mouseGlbError}</p>
-                )}
+                {mouseGlbError && <p className="yr-glb-error">{mouseGlbError}</p>}
               </div>
 
-              {/* Wheel GLB */}
-              <div>
-                <div className="mb-1 flex items-center justify-between text-[10px]">
-                  <span className="font-semibold text-slate-200">自定义轮子 GLB</span>
-                  <span className="max-w-[130px] truncate font-mono text-[9px] text-slate-400">
+              <div className="yr-glb-row">
+                <div className="yr-glb-meta">
+                  <span>自定义轮子 GLB</span>
+                  <span className="yr-glb-name">
                     {wheelGlbLoading ? '加载中…' : activeWheelName ?? '内置座驾轮'}
                   </span>
                 </div>
@@ -778,129 +732,116 @@ export function RollyGame({ paused, onExit }: GameShellProps) {
                   ref={wheelFileInputRef}
                   type="file"
                   accept=".glb,.gltf"
-                  className="hidden"
+                  style={{ display: 'none' }}
                   onChange={handleUploadWheelGlb}
                 />
-                <div className="flex gap-1.5">
+                <div className="yr-glb-actions">
                   <button
+                    type="button"
                     onClick={() => wheelFileInputRef.current?.click()}
                     disabled={wheelGlbLoading}
-                    className="flex flex-1 items-center justify-center gap-1 rounded-lg border border-slate-700 bg-slate-800 px-2 py-1 text-[10px] font-bold text-slate-100 transition hover:border-amber-400/60 hover:text-amber-300 disabled:opacity-50"
+                    className="yr-glb-upload"
                   >
-                    <Upload className="h-3 w-3" />
+                    <Upload size={12} strokeWidth={2.2} aria-hidden="true" />
                     <span>选择 .glb/.gltf</span>
                   </button>
                   <button
+                    type="button"
                     onClick={handleResetWheelGlb}
-                    className="rounded-lg border border-slate-700 bg-slate-900 px-2 py-1 text-[10px] font-bold text-slate-300 transition hover:border-slate-500 hover:text-white"
-                    title="恢复内置座驾圆轮"
+                    className="yr-glb-reset"
                   >
                     重置
                   </button>
                 </div>
-                {wheelGlbError && (
-                  <p className="mt-1 text-[9px] font-medium text-rose-400">{wheelGlbError}</p>
-                )}
+                {wheelGlbError && <p className="yr-glb-error">{wheelGlbError}</p>}
               </div>
             </div>
 
             {/* Live Wheel Switcher */}
-            <div className="mb-4">
-              <div className="mb-1.5 flex items-center justify-between text-[10px] font-bold tracking-wider text-slate-400 uppercase">
+            <div className="yr-drawer-section">
+              <div className="yr-drawer-label">
                 <span>切换座驾圆轮</span>
-                <span className="font-mono text-[9px] text-slate-500">1–5 快捷键</span>
+                <span className="yr-drawer-hint">1–5 快捷键</span>
               </div>
-              <div className="grid grid-cols-1 gap-1">
+              <div className="yr-wheel-list">
                 {WHEEL_ORDER.map((wid, idx) => {
                   const spec = WHEEL_SPECS[wid];
                   const active = hud.wheelId === wid;
                   return (
                     <button
                       key={wid}
+                      type="button"
+                      aria-pressed={active}
                       onClick={() => handleSelectWheel(wid, true)}
-                      className={`flex items-center gap-2 rounded-lg border px-2.5 py-1.5 text-left text-[11px] font-bold transition ${
-                        active
-                          ? 'border-amber-400 bg-amber-400/20 text-amber-200'
-                          : 'border-slate-800 bg-slate-900/70 text-slate-300 hover:border-slate-600'
-                      }`}
+                      className={`yr-wheel-item${active ? ' is-active' : ''}`}
                     >
-                      <span className="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded bg-white/10 font-mono text-[9px] text-slate-200">
-                        {idx + 1}
-                      </span>
-                      <span
-                        className="h-2.5 w-2.5 shrink-0 rounded-full"
-                        style={{ backgroundColor: spec.accentColor }}
-                      />
-                      <span className="truncate">{spec.name}</span>
+                      <span className="yr-wheel-idx">{idx + 1}</span>
+                      <span>{spec.name}</span>
                     </button>
                   );
                 })}
               </div>
             </div>
 
-            {/* Presets */}
-            <div className="mb-1.5 text-[10px] font-bold tracking-wider text-slate-400 uppercase">
-              物理预设
-            </div>
-            <div className="grid grid-cols-3 gap-1.5">
-              {(Object.keys(TUNING_PRESETS) as Array<keyof typeof TUNING_PRESETS>).map((key) => (
-                <button
-                  key={key}
-                  onClick={() => applyPreset(key)}
-                  className="rounded-lg border border-slate-700 bg-slate-900 px-1.5 py-2 text-center text-[10px] font-bold text-slate-200 transition hover:border-amber-400/60 hover:text-amber-300"
-                  title={TUNING_PRESETS[key].desc}
-                >
-                  {TUNING_PRESETS[key].label}
-                </button>
-              ))}
-            </div>
-
-            {/* Sliders */}
-            <div className="mt-4 space-y-3">
-              {SLIDER_DEFS.map((def) => (
-                <div key={def.key}>
-                  <div className="mb-1 flex items-center justify-between text-[11px]">
-                    <span className="font-semibold text-slate-300">{def.label}</span>
-                    <span className="font-mono font-bold text-amber-300">
-                      {tuning[def.key].toFixed(2)}×
-                    </span>
-                  </div>
-                  <input
-                    type="range"
-                    className="tuning-slider"
-                    min={def.min}
-                    max={def.max}
-                    step={def.step}
-                    value={tuning[def.key]}
-                    onChange={(e) =>
-                      setTuning((prev) => ({
-                        ...prev,
-                        [def.key]: parseFloat(e.target.value),
-                      }))
-                    }
-                  />
-                </div>
-              ))}
+            {/* Fine-Tuning Sliders (defaults to 丝滑爽玩, no presets) */}
+            <div className="yr-drawer-section">
+              <div className="yr-drawer-label">
+                <span>物理微调参数</span>
+                <span className="yr-drawer-hint">默认丝滑爽玩</span>
+              </div>
+              <div className="yr-slider-list">
+                {SLIDER_DEFS.map((def) => {
+                  const sliderId = `yr-tuning-${def.key}`;
+                  return (
+                    <div key={def.key}>
+                      <div className="yr-slider-head">
+                        <label htmlFor={sliderId} className="yr-slider-name">
+                          {def.label}
+                        </label>
+                        <span className="yr-slider-val">
+                          {tuning[def.key].toFixed(2)}×
+                        </span>
+                      </div>
+                      <input
+                        id={sliderId}
+                        type="range"
+                        className="yr-slider appearance-none"
+                        min={def.min}
+                        max={def.max}
+                        step={def.step}
+                        value={tuning[def.key]}
+                        onChange={(e) =>
+                          setTuning((prev) => ({
+                            ...prev,
+                            [def.key]: parseFloat(e.target.value),
+                          }))
+                        }
+                      />
+                    </div>
+                  );
+                })}
+              </div>
             </div>
           </div>
 
-          <div className="border-t border-slate-800 p-3">
+          <div className="yr-drawer-foot">
             <button
+              type="button"
               onClick={() => setTuning({ ...DEFAULT_TUNING })}
-              className="flex w-full items-center justify-center gap-1.5 rounded-xl bg-slate-800 py-2 text-xs font-bold text-slate-200 transition hover:bg-slate-700"
+              className="yr-btn-forest"
             >
-              <RotateCcw className="h-3.5 w-3.5" />
-              <span>重置默认参数</span>
+              <RotateCcw size={14} strokeWidth={2.2} aria-hidden="true" />
+              <span>重置默认参数（丝滑爽玩）</span>
             </button>
           </div>
         </aside>
       )}
 
-      {/* Intro Card (compact translucent sitting cleanly above lean bar + bottom hints) */}
+      {/* Intro Sheet */}
       {hud.phase === 'intro' && (
-        <div className="pointer-events-none fixed inset-x-0 bottom-26 z-30 flex justify-center px-4">
-          <div className="pointer-events-auto w-full max-w-md rounded-3xl border border-white/25 bg-slate-950/68 p-5 text-center shadow-2xl backdrop-blur-md">
-            <div className="inline-flex flex-wrap items-center justify-center gap-1.5 rounded-full bg-amber-400/25 px-3 py-0.5 text-[11px] font-bold text-amber-200 ring-1 ring-amber-300/40">
+        <div className="yr-intro-wrap">
+          <div className="yr-intro-sheet">
+            <div className="yr-intro-pill">
               <span>
                 {currentLevel.index === 0
                   ? `厨房大厅 · 1/${LEVELS.length}`
@@ -911,19 +852,17 @@ export function RollyGame({ paused, onExit }: GameShellProps) {
               {currentDifficultyLabel && (
                 <>
                   <span>·</span>
-                  <span className="tracking-wider text-amber-300" title="关卡难度">
-                    {currentDifficultyLabel}
-                  </span>
+                  <span title="关卡难度">{currentDifficultyLabel}</span>
                 </>
               )}
             </div>
-            <h2 className="mt-2 text-xl font-black text-white">{currentLevel.title}</h2>
-            <p className="mt-1 text-xs text-amber-200/90">{currentLevel.subtitle}</p>
-            <p className="mt-2 text-[11px] italic text-slate-200/85">{currentLevel.loreQuote}</p>
+            <h2 className="yr-intro-title">{currentLevel.title}</h2>
+            <p className="yr-intro-sub">{currentLevel.subtitle}</p>
+            <p className="yr-intro-quote">{currentLevel.loreQuote}</p>
 
             {currentRecord?.completed && (
-              <div className="mt-2.5 inline-flex items-center gap-2 rounded-lg bg-emerald-500/20 px-3 py-0.5 text-[11px] font-bold text-emerald-200">
-                <Trophy className="h-3.5 w-3.5" />
+              <div className="yr-intro-record yr-tabular">
+                <Trophy size={13} strokeWidth={2.2} aria-hidden="true" />
                 <span>
                   最佳纪录：{formatDurationMs(currentRecord.bestTimeMs)} · 倾倒{' '}
                   {currentRecord.bestFalls} 次
@@ -932,24 +871,23 @@ export function RollyGame({ paused, onExit }: GameShellProps) {
             )}
 
             <button
+              type="button"
               onClick={() => engineRef.current?.startPlaying()}
-              className="mt-4 flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-amber-400 via-yellow-300 to-orange-400 py-2.5 text-sm font-black text-slate-950 shadow-lg shadow-amber-500/30 transition hover:brightness-105 active:scale-[0.98]"
+              className="yr-btn-sprout yr-intro-cta"
             >
-              <Play className="h-4 w-4 fill-current" />
+              <Play size={16} fill="currentColor" aria-hidden="true" />
               <span>开始滚动 (Q / E / W / Space)</span>
             </button>
           </div>
         </div>
       )}
 
-      {/* Tip-Over / Fell-Off Meme Toast */}
+      {/* Tip-Over / Fell-Off Wipeout Toast */}
       {(hud.phase === 'tipped_over' || hud.phase === 'fell_off') && (
-        <div className="pointer-events-none fixed inset-x-0 top-32 z-40 flex justify-center px-4">
-          <div className="animate-wipeout-pop rounded-2xl border-3 border-amber-300 bg-slate-950/88 px-6 py-2.5 text-center shadow-2xl">
-            <div className="text-lg font-black tracking-tight text-yellow-300 sm:text-xl">
-              {hud.wipeoutMessage}
-            </div>
-            <div className="mt-0.5 text-[10px] font-bold text-slate-300">
+        <div className="yr-wipeout-wrap">
+          <div className="animate-wipeout-pop yr-wipeout-toast">
+            <div className="yr-wipeout-msg">{hud.wipeoutMessage}</div>
+            <div className="yr-wipeout-sub">
               {hud.phase === 'tipped_over' ? '奶酪轮原地扶正中…' : '正在检查点重生…'}
             </div>
           </div>
@@ -958,61 +896,66 @@ export function RollyGame({ paused, onExit }: GameShellProps) {
 
       {/* Level Clear / All Clear Modal */}
       {(hud.phase === 'level_clear' || hud.phase === 'all_clear') && (
-        <div className="fixed inset-0 z-40 flex items-center justify-center bg-slate-950/45 p-4 backdrop-blur-sm">
-          <div className="w-full max-w-md rounded-3xl border-2 border-yellow-300/80 bg-slate-900/94 p-7 text-center shadow-2xl">
-            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-yellow-300 to-amber-500 text-slate-950 shadow-lg">
-              <Trophy className="h-8 w-8" />
+        <div className="yr-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="yr-clear-title">
+          <div className="yr-modal-sheet">
+            <div className="yr-modal-badge" aria-hidden="true">
+              <Trophy size={28} strokeWidth={2.2} />
             </div>
-            <h2 className="mt-4 text-2xl font-black text-white">
-              {hud.phase === 'all_clear' ? '🎉 征服 WebGPU 厨房奥德赛！' : '关卡突破！'}
+            <h2 id="yr-clear-title" className="yr-modal-title">
+              {hud.phase === 'all_clear' ? '征服厨房奥德赛' : '关卡突破'}
             </h2>
-            <p className="mt-1 text-xs font-semibold text-amber-300">
+            <p className="yr-modal-sub">
               {hud.phase === 'all_clear'
-                ? '你已通关全部 5 座高难室内厨房奇观，正式加冕盛宴厨神鼠王！'
+                ? '你已通关全部 5 座室内厨房奇观，正式加冕盛宴厨神鼠王。'
                 : `${currentLevel.title} 已完成`}
             </p>
 
-            <div className="mt-5 grid grid-cols-3 gap-2.5 rounded-2xl border border-slate-800 bg-slate-950/70 p-4">
+            <div className="yr-clear-divider" />
+
+            <div className="yr-clear-metrics">
               <div>
-                <div className="text-[10px] font-bold text-slate-400">用时</div>
-                <div className="mt-1 font-mono text-base font-black text-amber-300">
+                <div className="yr-clear-metric-k">用时</div>
+                <div className="yr-clear-metric-v">
                   {formatDurationMs(hud.elapsedMs)}
                 </div>
               </div>
               <div>
-                <div className="text-[10px] font-bold text-slate-400">奶酪</div>
-                <div className="mt-1 font-mono text-base font-black text-yellow-300">
+                <div className="yr-clear-metric-k">奶酪</div>
+                <div className="yr-clear-metric-v">
                   {hud.collectedCount}/{hud.totalCollectibles}
                 </div>
               </div>
               <div>
-                <div className="text-[10px] font-bold text-slate-400">失误</div>
-                <div className="mt-1 font-mono text-base font-black text-rose-400">
+                <div className="yr-clear-metric-k">失误</div>
+                <div className="yr-clear-metric-v is-danger">
                   {hud.falls} 次
                 </div>
               </div>
             </div>
 
-            <div className="mt-5 flex flex-col gap-2.5">
+            <div className="yr-modal-actions">
               {hud.phase === 'level_clear' && LEVELS[hud.levelIndex + 1] && (
                 <button
+                  type="button"
                   onClick={() => handleSelectLevel(hud.levelIndex + 1)}
-                  className="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-amber-400 to-yellow-300 py-3 text-sm font-black text-slate-950 transition hover:brightness-105"
+                  className="yr-btn-sprout"
                 >
                   <span>下一关：{LEVELS[hud.levelIndex + 1].title}</span>
-                  <ArrowRight className="h-4 w-4" />
+                  <ArrowRight size={15} strokeWidth={2.3} aria-hidden="true" />
                 </button>
               )}
               <button
+                type="button"
                 onClick={() => engineRef.current?.loadLevel(hud.levelIndex, false)}
-                className="flex w-full items-center justify-center gap-2 rounded-xl border border-slate-700 bg-slate-800 py-2.5 text-sm font-bold text-slate-100 transition hover:bg-slate-700"
+                className="yr-btn-forest"
               >
-                <RotateCcw className="h-4 w-4" />
+                <RotateCcw size={14} strokeWidth={2.2} aria-hidden="true" />
                 <span>再刷一次冲纪录</span>
               </button>
               <button
+                type="button"
                 onClick={onExit}
-                className="rounded-xl py-2 text-xs font-semibold text-slate-400 transition hover:text-white"
+                className="yr-btn-ghost"
               >
                 返回 Plasticine Games 主导航页
               </button>
